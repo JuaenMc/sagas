@@ -435,15 +435,15 @@ export const AIShoppingAssistant: React.FC = () => {
 
   return (
     <>
-      {/* BOTÃO FLUTUANTE PILL CORAL "AJUDA INTELIGENTE" */}
+      {/* BOTÃO FLUTUANTE PILL ESCURO #2D3142 COM ÍCONE CORAL "AJUDA INTELIGENTE" */}
       <div className="fixed bottom-20 md:bottom-6 right-4 z-40">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label="Abrir Ajuda Inteligente de Compras IA"
-          className="group flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white shadow-lg shadow-[#FF6B5B]/30 border border-white/20 transition-all active:scale-95 cursor-pointer"
+          className="group flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#2D3142] hover:bg-[#1E2130] text-white shadow-lg shadow-[#2D3142]/25 transition-all active:scale-95 cursor-pointer"
         >
-          <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+          <span className="w-6 h-6 rounded-full bg-[#F87161] flex items-center justify-center shadow-sm">
             <Sparkles className="w-3.5 h-3.5 text-white" />
           </span>
           <span className="text-xs font-extrabold tracking-tight pr-1">

@@ -267,7 +267,7 @@ export const HomeScreen: React.FC = () => {
             </section>
           ) : allProducts.length === 0 ? (
             <section className="py-16 px-6 rounded-3xl border border-[#EDEAE4] bg-white shadow-xs flex flex-col items-center justify-center text-center w-full mb-10">
-              <div className="w-14 h-14 rounded-full bg-[#FAF9F6] border border-[#EDEAE4] flex items-center justify-center mb-4">
+              <div className="w-14 h-14 rounded-full bg-[#FAF7F2] border border-[#EDEAE4] flex items-center justify-center mb-4">
                 <PackageOpen size={26} className="text-[#6B7280]" />
               </div>
               <h2 className="text-xl font-extrabold text-[#2D3142]">Nenhum produto cadastrado ainda</h2>

@@ -36,7 +36,7 @@ export const FavoritesScreen: React.FC = () => {
     <div className="flex flex-col w-full pb-16 text-sagas-ink animate-fade-in">
       <div className="flex items-center justify-between pb-4 mb-4 border-b border-sagas-border">
         <div>
-          <h1 className="font-serif text-3xl text-sagas-ink">Favoritos</h1>
+          <h1 className="font-extrabold text-3xl text-sagas-ink">Favoritos</h1>
           <p className="text-sm text-sagas-stone mt-1">
             {favoritedProducts.length}{' '}
             {favoritedProducts.length === 1 ? 'peça salva' : 'peças salvas'}
@@ -92,7 +92,7 @@ export const FavoritesScreen: React.FC = () => {
       {filteredProducts.length === 0 ? (
         <div className="py-16 flex flex-col items-center justify-center text-center space-y-3 border border-sagas-border bg-sagas-white">
           <Heart size={28} className="text-sagas-terracotta" />
-          <h3 className="font-serif text-xl text-sagas-ink">Nenhuma peça favorita</h3>
+          <h3 className="font-bold text-xl text-sagas-ink">Nenhuma peça favorita</h3>
           <p className="text-sm text-sagas-stone max-w-xs">
             Salve peças enquanto navega pela vitrine para encontrá-las aqui.
           </p>

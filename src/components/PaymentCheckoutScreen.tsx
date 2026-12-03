@@ -288,7 +288,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">Finalizar compra</h1>
+            <h1 className="font-extrabold text-2xl sm:text-3xl text-sagas-ink">Finalizar compra</h1>
             <p className="text-xs text-sagas-stone">Pagamento seguro • Consulte as opções de entrega</p>
           </div>
         </div>
@@ -301,7 +301,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       {isOrderFinished ? (
         <div className="flex-1 flex flex-col items-center justify-center py-12 text-center space-y-4 max-w-md mx-auto">
           <CheckCircle2 size={44} className="text-sagas-sage" />
-          <h2 className="font-serif text-3xl text-sagas-ink">
+          <h2 className="font-extrabold text-3xl text-sagas-ink">
             {completedOrderData?.statusLabel || 'Aguardando Pagamento'}
           </h2>
           <p className="text-sm text-sagas-stone max-w-xs">
@@ -409,7 +409,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
             </div>
 
             <div className="space-y-3">
-              <h2 className="font-serif text-xl text-sagas-ink">Forma de pagamento</h2>
+              <h2 className="font-extrabold text-xl text-sagas-ink">Forma de pagamento</h2>
 
               <div
                 onClick={() => setSelectedPayment('pix')}

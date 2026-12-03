@@ -191,7 +191,7 @@ export const AddressesScreen: React.FC = () => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">Meus endereços</h1>
+            <h1 className="font-extrabold text-2xl sm:text-3xl text-sagas-ink">Meus endereços</h1>
             <p className="text-xs text-sagas-stone">Cadastre e gerencie endereços de entrega</p>
           </div>
         </div>
@@ -217,7 +217,7 @@ export const AddressesScreen: React.FC = () => {
                 <div className="w-8 h-8 rounded-full bg-sagas-terracottaSoft text-sagas-terracotta flex items-center justify-center">
                   <MapPin size={16} />
                 </div>
-                <h2 className="font-serif text-lg text-sagas-ink">
+                <h2 className="font-bold text-lg text-sagas-ink">
                   {editingAddressId ? 'Editar Endereço' : 'Cadastrar Novo Endereço'}
                 </h2>
               </div>

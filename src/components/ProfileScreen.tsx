@@ -42,7 +42,7 @@ export const ProfileScreen: React.FC = () => {
   return (
     <div className="flex flex-col w-full pb-16 text-sagas-ink animate-fade-in">
       <div className="pb-4 mb-4 border-b border-sagas-border">
-        <h1 className="font-serif text-3xl text-sagas-ink">Minha conta</h1>
+        <h1 className="font-extrabold text-3xl text-sagas-ink">Minha conta</h1>
         <p className="text-sm text-sagas-stone mt-1">
           Pedidos, endereços e preferências
         </p>
@@ -55,7 +55,7 @@ export const ProfileScreen: React.FC = () => {
               <User size={28} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl text-sagas-ink">Olá, visitante</h2>
+              <h2 className="font-extrabold text-2xl text-sagas-ink">Olá, visitante</h2>
               <p className="text-sm text-sagas-stone mt-1 max-w-sm">
                 Entre ou crie sua conta para acompanhar pedidos, salvar endereços e sincronizar
                 favoritos.
@@ -89,7 +89,7 @@ export const ProfileScreen: React.FC = () => {
               </div>
             )}
             <div className="flex-1 text-center sm:text-left min-w-0">
-              <h2 className="font-serif text-2xl text-sagas-ink truncate">
+              <h2 className="font-extrabold text-2xl text-sagas-ink truncate">
                 {user?.displayName || 'Cliente SAGAS'}
               </h2>
               <p className="text-sm text-sagas-stone truncate">{user?.email}</p>

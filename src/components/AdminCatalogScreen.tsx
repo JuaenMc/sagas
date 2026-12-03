@@ -155,7 +155,7 @@ export const AdminCatalogScreen: React.FC = () => {
   const countFeminino = products.filter(p => p.category === 'feminino').length;
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF9F6] text-[#171B2B] pb-24">
+    <div className="flex flex-col min-h-screen bg-[#FAF7F2] text-[#171B2B] pb-24">
       {/* Header */}
       <div className="bg-white border-b border-sagas-border px-4 py-3 shadow-xs">
         <div className="flex items-center justify-between mb-3">
@@ -710,7 +710,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   </span>
                   <span className="font-extrabold text-[#171B2B]">Exportar o .APK no Android Studio</span>
                 </div>
-                <div className="ml-8 p-3 rounded-2xl bg-[#FAF9F6] border border-gray-200 space-y-1.5 text-[11px] text-gray-700">
+                <div className="ml-8 p-3 rounded-2xl bg-[#FAF7F2] border border-gray-200 space-y-1.5 text-[11px] text-gray-700">
                   <p>
                     No menu superior do <strong>Android Studio</strong>, clique em:
                   </p>

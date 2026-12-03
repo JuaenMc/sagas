@@ -85,7 +85,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-full hover:bg-[#FAF9F6] text-[#2D3142] transition-colors"
+              className="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-full hover:bg-[#FAF7F2] text-[#2D3142] transition-colors"
               aria-label="Menu"
             >
               {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -97,7 +97,7 @@ export const Header: React.FC = () => {
                   if (selectedProduct) closeProductDetail();
                   else closeSubScreen();
                 }}
-                className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#6B7280] hover:text-[#2D3142] px-2.5 py-1.5 rounded-full hover:bg-[#FAF9F6] transition mr-1"
+                className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#6B7280] hover:text-[#2D3142] px-2.5 py-1.5 rounded-full hover:bg-[#FAF7F2] transition mr-1"
                 title="Voltar"
               >
                 <ArrowLeft size={16} />
@@ -172,7 +172,7 @@ export const Header: React.FC = () => {
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Buscar vestidos, conjuntos, infantil..."
-              className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF9F6] hover:bg-[#F4F1EC] focus:bg-white text-[#2D3142] placeholder:text-[#6B7280] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4] transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF7F2] hover:bg-[#F4F1EC] focus:bg-white text-[#2D3142] placeholder:text-[#6B7280] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4] transition-all"
             />
             {searchQuery && (
               <button
@@ -189,7 +189,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-              className="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#2D3142] hover:bg-[#FAF9F6] transition"
+              className="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#2D3142] hover:bg-[#FAF7F2] transition"
               aria-label="Abrir busca"
             >
               <Search size={19} />
@@ -244,7 +244,7 @@ export const Header: React.FC = () => {
 
             <button
               onClick={goToAccount}
-              className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-[#FAF9F6] transition text-[#2D3142]"
+              className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-[#FAF7F2] transition text-[#2D3142]"
               aria-label="Conta do Usuário"
               title={currentUser?.displayName || 'Minha Conta'}
             >
@@ -282,7 +282,7 @@ export const Header: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Buscar vestidos, conjuntos, infantil..."
-                className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF9F6] text-xs text-[#2D3142] placeholder:text-[#6B7280] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4]"
+                className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF7F2] text-xs text-[#2D3142] placeholder:text-[#6B7280] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4]"
               />
               {searchQuery && (
                 <button
@@ -307,7 +307,7 @@ export const Header: React.FC = () => {
 
           <aside className="relative w-4/5 max-w-sm bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto z-10 animate-fade-in">
             <div>
-              <div className="p-4 border-b border-[#EDEAE4] flex items-center justify-between bg-[#FAF9F6]">
+              <div className="p-4 border-b border-[#EDEAE4] flex items-center justify-between bg-[#FAF7F2]">
                 <div className="flex items-center gap-1.5">
                   <span className="text-2xl font-extrabold tracking-tight text-[#FF6B5B]">
                     SAGAS
@@ -377,7 +377,7 @@ export const Header: React.FC = () => {
                   <button
                     key={item.q}
                     onClick={() => handleCategoryClick(item.q)}
-                    className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
+                    className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-full hover:bg-[#FAF7F2] text-sm font-semibold text-[#2D3142]"
                   >
                     <span>{item.label}</span>
                     <ChevronRight size={15} className="text-[#6B7280]" />
@@ -395,7 +395,7 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     openSubScreen('orders');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF7F2] text-sm font-semibold text-[#2D3142]"
                 >
                   <PackageCheck size={16} className="text-[#FF6B5B]" />
                   <span>Meus Pedidos</span>
@@ -406,7 +406,7 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     openSubScreen('addresses');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF7F2] text-sm font-semibold text-[#2D3142]"
                 >
                   <MapPin size={16} className="text-[#254F3A]" />
                   <span>Endereços de Entrega</span>
@@ -417,7 +417,7 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     setCurrentTab('favoritos');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF7F2] text-sm font-semibold text-[#2D3142]"
                 >
                   <Heart size={16} className="text-[#FF6B5B]" />
                   <span>Meus Favoritos</span>
@@ -425,7 +425,7 @@ export const Header: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#EDEAE4] bg-[#FAF9F6] text-[11px] text-[#6B7280] flex flex-col gap-1">
+            <div className="p-4 border-t border-[#EDEAE4] bg-[#FAF7F2] text-[11px] text-[#6B7280] flex flex-col gap-1">
               <span className="font-extrabold text-[#FF6B5B]">SAGAS BRASIL</span>
               <span>Moda feminina & infantil com conforto e estilo</span>
               <span>WhatsApp: (67) 9118-8356</span>

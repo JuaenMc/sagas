@@ -117,7 +117,7 @@ export const CartScreen: React.FC = () => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">Sacola</h1>
+            <h1 className="font-extrabold text-2xl sm:text-3xl text-sagas-ink">Sacola</h1>
             <span className="text-xs text-sagas-stone">
               {totalItemsCount} {totalItemsCount === 1 ? 'item' : 'itens'}
             </span>
@@ -138,7 +138,7 @@ export const CartScreen: React.FC = () => {
       {cart.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center py-16 text-center space-y-4">
           <ShoppingBag size={36} className="text-sagas-stone/40" />
-          <h2 className="font-serif text-2xl text-sagas-ink">Sua sacola está vazia</h2>
+          <h2 className="font-extrabold text-2xl text-sagas-ink">Sua sacola está vazia</h2>
           <p className="text-sm text-sagas-stone max-w-xs">
             Explore a coleção e monte seu look — frete grátis acima de R$ 199 e 5% OFF no PIX.
           </p>

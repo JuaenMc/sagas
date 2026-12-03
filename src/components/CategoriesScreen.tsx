@@ -348,7 +348,7 @@ export const CategoriesScreen: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-sagas-ink/50 animate-fade-in">
           <div className="bg-white w-full max-w-md rounded-t-2xl sm:rounded-xl shadow-elev p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-sagas-borderSoft pb-3">
-              <h3 className="font-serif text-xl text-sagas-ink">Filtros</h3>
+              <h3 className="font-extrabold text-xl text-sagas-ink">Filtros</h3>
               <button
                 onClick={() => setIsFilterModalOpen(false)}
                 className="w-8 h-8 rounded-lg hover:bg-sagas-linen flex items-center justify-center text-sagas-stone"

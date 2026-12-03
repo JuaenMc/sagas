@@ -229,7 +229,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">
+            <h1 className="font-extrabold text-2xl sm:text-3xl text-sagas-ink">
               Meus pedidos <span className="text-base text-sagas-stone font-sans font-medium">({orders.length})</span>
             </h1>
             <span className="text-xs text-sagas-stone">Histórico e rastreio</span>
@@ -310,7 +310,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                     <span className="text-xs font-mono text-sagas-white/80">{transitOrder?.orderNumber}</span>
                   </div>
                   <div>
-                    <h3 className="text-base font-serif leading-snug">Seu pedido está a caminho</h3>
+                    <h3 className="text-base font-bold leading-snug">Seu pedido está a caminho</h3>
                     <p className="text-xs text-sagas-white/80 mt-1">
                       {transitOrder?.estimatedDelivery || 'Prazo informado pelo transportador'}
                     </p>
@@ -337,7 +337,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             <div className="w-14 h-14 rounded-full bg-sagas-image flex items-center justify-center text-sagas-stone">
               <ShoppingBag size={26} />
             </div>
-            <h3 className="font-serif text-lg text-sagas-ink">Nenhum pedido encontrado</h3>
+            <h3 className="font-bold text-lg text-sagas-ink">Nenhum pedido encontrado</h3>
             <p className="text-xs text-sagas-stone max-w-xs">
               {isGuest && !getStoredGuestId()
                 ? 'Entre na sua conta para acompanhar seus pedidos. Os pedidos de visitantes ficam salvos neste dispositivo.'
@@ -477,7 +477,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                 <span className="text-[10px] text-sagas-stone uppercase tracking-wider font-semibold">
                   Rastreamento da entrega
                 </span>
-                <h3 className="font-serif text-xl text-sagas-ink">
+                <h3 className="font-extrabold text-xl text-sagas-ink">
                   Pedido {selectedTrackingOrder.orderNumber}
                 </h3>
               </div>

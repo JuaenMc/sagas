@@ -177,7 +177,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 {detailedProduct.subCategory || 'Catálogo'}
               </span>
             </nav>
-            <h1 className="font-serif text-xl sm:text-2xl text-sagas-ink truncate">
+            <h1 className="font-extrabold text-xl sm:text-2xl text-sagas-ink truncate">
               {detailedProduct.title || detailedProduct.name}
             </h1>
           </div>
@@ -304,7 +304,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
             )}
           </div>
 
-          <h2 className="font-serif text-2xl sm:text-3xl text-sagas-ink leading-snug">
+          <h2 className="font-extrabold text-2xl sm:text-3xl text-sagas-ink leading-snug">
             {detailedProduct.title || detailedProduct.name}
           </h2>
 

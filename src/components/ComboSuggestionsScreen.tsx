@@ -70,7 +70,7 @@ export const ComboSuggestionsScreen: React.FC<ComboSuggestionsScreenProps> = ({ 
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-serif text-2xl text-sagas-ink">Monte seu combo</h1>
+            <h1 className="font-extrabold text-2xl text-sagas-ink">Monte seu combo</h1>
             <p className="text-xs text-sagas-stone">Escolha suas peças favoritas</p>
           </div>
         </div>

@@ -113,7 +113,7 @@ const MainAppContent: React.FC = () => {
   const showBottomNav = !selectedProduct && subScreen === 'none';
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#2D3142] flex flex-col w-full antialiased font-sans">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#2D3142] flex flex-col w-full antialiased font-sans">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 animate-fade-up pointer-events-none">
