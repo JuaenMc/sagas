@@ -40,7 +40,7 @@ export function generatePixBrCode({
   txId = '***'
 }: PixPayloadParams): string {
   // Limpeza de caracteres especiais para padrão BACEN
-  const cleanName = (merchantName || 'JUAN JOSE MANCILLA')
+  const cleanName = (merchantName || 'SAGAS MODA')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
@@ -61,7 +61,7 @@ export function generatePixBrCode({
 
   let payload = 
     formatField('00', '01') + // Format indicator
-    formatField('01', amount ? '12' : '11') + // Static vs Dynamic
+    formatField('01', '11') + // Static BR Code (chave Pix em tag 26/01)
     merchantAccountInfo +
     formatField('52', '0000') + // Merchant Category Code
     formatField('53', '986'); // Currency BRL

@@ -91,6 +91,46 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
     };
   }, [product.id]);
 
+  const handleSelectColor = (colorName: string) => {
+    setSelectedColor(colorName);
+    const vars = detailedProduct.variations || [];
+    if (vars.length > 0) {
+      const exactMatch = vars.find(
+        (v) =>
+          v.color?.toLowerCase() === colorName.toLowerCase() &&
+          v.size?.toLowerCase() === selectedSize?.toLowerCase()
+      );
+      if (!exactMatch) {
+        const firstForColor = vars.find(
+          (v) => v.color?.toLowerCase() === colorName.toLowerCase()
+        );
+        if (firstForColor?.size) {
+          setSelectedSize(firstForColor.size);
+        }
+      }
+    }
+  };
+
+  const handleSelectSize = (sizeValue: string) => {
+    setSelectedSize(sizeValue);
+    const vars = detailedProduct.variations || [];
+    if (vars.length > 0) {
+      const exactMatch = vars.find(
+        (v) =>
+          v.size?.toLowerCase() === sizeValue.toLowerCase() &&
+          v.color?.toLowerCase() === selectedColor?.toLowerCase()
+      );
+      if (!exactMatch) {
+        const firstForSize = vars.find(
+          (v) => v.size?.toLowerCase() === sizeValue.toLowerCase()
+        );
+        if (firstForSize?.color) {
+          setSelectedColor(firstForSize.color);
+        }
+      }
+    }
+  };
+
   // Variação ativa selecionada (Tamanho + Cor)
   const activeVariation = React.useMemo(() => {
     const vars = detailedProduct.variations || [];
@@ -102,6 +142,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
           v.size?.toLowerCase() === selectedSize?.toLowerCase() &&
           v.color?.toLowerCase() === selectedColor?.toLowerCase()
       ) ||
+      vars.find((v) => v.color?.toLowerCase() === selectedColor?.toLowerCase()) ||
       vars.find((v) => v.size?.toLowerCase() === selectedSize?.toLowerCase()) ||
       vars[0]
     );
@@ -351,7 +392,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 {detailedProduct.colors.map((col) => (
                   <button
                     key={col.name}
-                    onClick={() => setSelectedColor(col.name)}
+                    onClick={() => handleSelectColor(col.name)}
                     className={`w-9 h-9 rounded-full transition-all flex items-center justify-center shadow-soft ${
                       selectedColor === col.name
                         ? 'ring-3 ring-[#C85A3F] ring-offset-2 scale-110'
@@ -393,7 +434,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 {detailedProduct.sizes.map((size) => (
                   <button
                     key={size}
-                    onClick={() => setSelectedSize(size)}
+                    onClick={() => handleSelectSize(size)}
                     className={`py-3 rounded-2xl text-xs font-semibold border transition-all ${
                       selectedSize === size
                         ? 'bg-sagas-ink text-white border-[#1A1918] shadow-md'

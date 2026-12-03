@@ -441,7 +441,15 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                       </button>
                     )}
                     <button
-                      onClick={() => showToast(`Nota fiscal do pedido ${order.orderNumber} baixada em PDF!`)}
+                      onClick={() => {
+                        const nfeNum = (order as any).nfeNumber;
+                        const nfeKey = (order as any).nfeKey44;
+                        if (nfeKey) {
+                          showToast(`NF-e nº ${nfeNum || ''} (Chave: ${String(nfeKey).slice(0, 12)}...) disponível.`);
+                        } else {
+                          showToast(`Nota fiscal (NF-e) do pedido ${order.orderNumber} aguardando emissão.`);
+                        }
+                      }}
                       className="p-1.5 rounded-lg border border-sagas-border text-sagas-stone hover:text-sagas-ink hover:bg-sagas-borderSoft transition"
                       title="Ver Nota Fiscal"
                     >

@@ -263,6 +263,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
 
       setCompletedOrderData(orderData);
       setIsOrderFinished(true);
+      clearCart();
       showToast(`Pedido ${finalOrderNumber} registrado! Aguardando pagamento.`);
     } catch (err: any) {
       console.error('Erro no fluxo de pagamento:', err);
@@ -305,9 +306,31 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
             {completedOrderData?.statusLabel || 'Aguardando Pagamento'}
           </h2>
           <p className="text-sm text-sagas-stone max-w-xs">
-            Seu pedido foi registrado. Acompanhe a entrega em Meus Pedidos ou envie o comprovante no
+            Seu pedido {completedOrderData?.orderNumber ? `(${completedOrderData.orderNumber})` : ''} foi registrado. Acompanhe a entrega em Meus Pedidos ou envie o comprovante no
             WhatsApp da loja.
           </p>
+          {selectedPayment === 'pix' && pixBrCode && (
+            <div className="w-full p-4 bg-sagas-white border border-sagas-border rounded-xl space-y-2.5 text-left">
+              <div className="flex items-center justify-between text-xs font-bold text-sagas-ink">
+                <span className="flex items-center gap-1.5">
+                  <Zap size={14} className="text-sagas-terracotta" />
+                  Pix Copia e Cola
+                </span>
+                <span className="font-mono text-[11px] text-sagas-stone">Expira em {formattedCountdown}</span>
+              </div>
+              <div className="p-2.5 bg-sagas-linen border border-sagas-border rounded-lg font-mono text-[11px] text-sagas-ink break-all max-h-24 overflow-y-auto select-all">
+                {pixBrCode}
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyPix}
+                className="w-full py-2.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5"
+              >
+                {copiedPix ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copiedPix ? 'Código Pix Copiado!' : 'Copiar Código Pix Copia e Cola'}</span>
+              </button>
+            </div>
+          )}
           <div className="w-full p-3 bg-sagas-sageSoft border border-sagas-sage/20 text-xs text-sagas-sage font-semibold">
             Previsão de entrega: em até 2 dias úteis
           </div>
