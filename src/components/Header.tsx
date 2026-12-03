@@ -79,26 +79,6 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      {/* TOPBAR — faixa escura --neutral */}
-      <div className="w-full bg-[#2D3142] text-white">
-        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
-          <span className="text-white/95">
-            Frete Grátis acima de R$149 • Combo 3 por R$100
-          </span>
-          <div className="flex items-center gap-2 text-white/90">
-            <span>Parcele em até 6x s/ juros</span>
-            <span className="opacity-40">•</span>
-            <button
-              type="button"
-              onClick={goToAccount}
-              className="font-bold text-[#F4A26B] hover:text-white transition-colors"
-            >
-              {isLoggedIn ? currentUser?.displayName?.split(' ')[0] || 'Minha Conta' : 'Entrar'}
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* HEADER — fundo branco, logo SAGAS coral + pill verde BRASIL */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EDEAE4] shadow-xs">
         <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 h-16 flex items-center justify-between gap-3">

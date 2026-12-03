@@ -5,13 +5,8 @@ import {
   RefreshCw,
   PackageOpen,
   ArrowRight,
-  Truck,
-  RotateCcw,
-  CreditCard,
-  ShieldCheck,
   Zap,
   Flame,
-  Sparkles,
 } from 'lucide-react';
 import { Product } from '../types';
 import { ProductCard } from './ProductCard';
@@ -71,36 +66,6 @@ const matchesChip = (product: Product, chip: CategoryChip): boolean => {
   }
 };
 
-const HERO_SLIDES = [
-  {
-    pill: 'Combo: 3 Peças por R$ 100',
-    title: 'Coleção Primavera / Verão 2025',
-    subtitle: 'Leveza, frescor e looks combinando para a família.',
-    ctaLabel: 'Comprar Agora',
-    targetQuery: 'Combo',
-    image:
-      'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=1600&q=85',
-  },
-  {
-    pill: 'Novidades da Semana',
-    title: 'Moda Feminina com Conforto & Cor',
-    subtitle: 'Vestidos fluidos, conjuntos versáteis e modelagem brasileira.',
-    ctaLabel: 'Ver Looks Femininos',
-    targetQuery: 'Feminino',
-    image:
-      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=85',
-  },
-  {
-    pill: 'Algodão 100% Orgânico',
-    title: 'Moda Infantil Feita para Brincar',
-    subtitle: 'Tecidos macios, respiráveis e resistentes para todas as fases.',
-    ctaLabel: 'Explorar Infantil',
-    targetQuery: 'Infantil',
-    image:
-      'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=1600&q=85',
-  },
-];
-
 export const HomeScreen: React.FC = () => {
   const {
     setCurrentTab,
@@ -113,10 +78,8 @@ export const HomeScreen: React.FC = () => {
   } = useCart();
 
   const [activeChip, setActiveChip] = useState<CategoryChip>('todos');
-  const [heroIndex, setHeroIndex] = useState(0);
   const [countdown, setCountdown] = useState({ hh: '04', mm: '28', ss: '12' });
 
-  // Countdown visual de Ofertas Relâmpago (até a próxima janela de 6h)
   useEffect(() => {
     const tick = () => {
       const now = new Date();
@@ -154,18 +117,20 @@ export const HomeScreen: React.FC = () => {
     [allProducts, activeChip]
   );
 
-  const flashSaleItems = useMemo(() => {
-    const flagged = allProducts.filter(
-      (p) =>
-        p.isFlashSale ||
-        (p.discountPercent && p.discountPercent > 0) ||
-        (p.originalPrice && p.originalPrice > p.price) ||
-        p.badge?.toLowerCase().includes('off')
-    );
-    return flagged.length > 0 ? flagged.slice(0, 6) : allProducts.slice(0, 6);
-  }, [allProducts]);
-
-  const activeSlide = HERO_SLIDES[heroIndex] || HERO_SLIDES[0];
+  // Só exibe seção Ofertas Relâmpago quando houver produtos reais em oferta/desconto
+  const flashSaleItems = useMemo(
+    () =>
+      allProducts
+        .filter(
+          (p) =>
+            p.isFlashSale ||
+            (p.discountPercent && p.discountPercent > 0) ||
+            (p.originalPrice && p.originalPrice > p.price) ||
+            p.badge?.toLowerCase().includes('off')
+        )
+        .slice(0, 6),
+    [allProducts]
+  );
 
   const chips: {
     id: CategoryChip;
@@ -197,7 +162,7 @@ export const HomeScreen: React.FC = () => {
             className="px-4 py-2 bg-[#FF6B5B] hover:bg-[#E4602C] text-white rounded-full font-bold text-xs flex items-center gap-1.5 transition shrink-0"
           >
             <RefreshCw size={12} />
-            <span>Reconectar</span>
+            <span>Tentar Novamente</span>
           </button>
         </div>
       )}
@@ -207,16 +172,16 @@ export const HomeScreen: React.FC = () => {
           <div className="flex items-end justify-between gap-3 pb-3 border-b border-[#EDEAE4]">
             <div>
               <span className="text-[11px] text-[#6B7280] uppercase tracking-wider font-bold block">
-                Busca no catálogo
+                Filtro em tempo real
               </span>
               <h2 className="text-2xl font-extrabold text-[#2D3142]">
                 Resultados para “{searchQuery}”
               </h2>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-[#6B7280]">
+              <span className="px-2.5 py-1 rounded-full bg-[#EAF4E4] text-[#254F3A] text-xs font-bold">
                 {searchFilteredProducts.length}{' '}
-                {searchFilteredProducts.length === 1 ? 'peça' : 'peças'}
+                {searchFilteredProducts.length === 1 ? 'item' : 'itens'}
               </span>
               <button
                 onClick={() => setSearchQuery('')}
@@ -229,11 +194,10 @@ export const HomeScreen: React.FC = () => {
 
           {searchFilteredProducts.length === 0 ? (
             <div className="py-16 text-center bg-white rounded-3xl border border-[#EDEAE4] flex flex-col items-center gap-3 shadow-xs">
-              <PackageOpen size={32} className="text-[#FF6B5B]/60" />
-              <h3 className="text-xl font-extrabold text-[#2D3142]">Nenhuma peça encontrada</h3>
+              <PackageOpen size={32} className="text-[#6B7280]/50" />
+              <h3 className="text-lg font-extrabold text-[#2D3142]">Nenhum produto encontrado</h3>
               <p className="text-sm text-[#6B7280] max-w-sm">
-                Não encontramos resultados para “{searchQuery}”. Tente outro termo ou explore o
-                catálogo completo.
+                Não encontramos peças correspondentes a “{searchQuery}”.
               </p>
             </div>
           ) : (
@@ -246,8 +210,8 @@ export const HomeScreen: React.FC = () => {
         </section>
       ) : (
         <>
-          {/* CHIPS DE CATEGORIA — rounded-full, ativo --neutral, Novidades + coral Novo, Promoções verde + 🔥 */}
-          <section className="w-full pb-2 overflow-x-auto no-scrollbar mb-4">
+          {/* Chips de categoria — Warm Solar rounded-full */}
+          <section className="w-full pb-2 overflow-x-auto no-scrollbar mb-6">
             <div className="flex items-center gap-2.5 w-max">
               {chips.map((chip) => {
                 const active = activeChip === chip.id;
@@ -265,7 +229,12 @@ export const HomeScreen: React.FC = () => {
                     onClick={() => setActiveChip(chip.id)}
                     className={`inline-flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-bold transition-all border ${promoClass}`}
                   >
-                    {chip.isPromo && <Flame size={13} className={active ? 'text-[#F4A26B]' : 'text-[#254F3A]'} />}
+                    {chip.isPromo && (
+                      <Flame
+                        size={13}
+                        className={active ? 'text-[#F4A26B]' : 'text-[#254F3A]'}
+                      />
+                    )}
                     <span>{chip.label}</span>
                     {chip.badge && (
                       <span className="px-1.5 py-0.5 rounded-full bg-[#FF6B5B] text-white text-[9px] font-extrabold leading-none">
@@ -275,63 +244,6 @@ export const HomeScreen: React.FC = () => {
                   </button>
                 );
               })}
-            </div>
-          </section>
-
-          {/* HERO — largura total, rounded-3xl, FOTO real + gradiente escuro só embaixo + CTA coral */}
-          <section className="relative w-full rounded-3xl overflow-hidden shadow-md mb-8 aspect-[16/10] sm:aspect-[21/9] lg:aspect-[24/8] min-h-[280px] max-h-[460px] bg-[#2D3142]">
-            <img
-              src={activeSlide.image}
-              alt={activeSlide.title}
-              className="w-full h-full object-cover object-center transition-all duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/90 via-[#2D3142]/35 to-transparent" />
-
-            <div className="absolute inset-0 p-5 sm:p-8 lg:p-12 flex flex-col justify-end text-white">
-              <div className="max-w-2xl space-y-2.5 sm:space-y-3">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FF6B5B] text-white text-[11px] sm:text-xs font-extrabold shadow-sm w-fit">
-                  <Sparkles size={13} />
-                  {activeSlide.pill}
-                </span>
-
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] drop-shadow-xs">
-                  {activeSlide.title}
-                </h1>
-
-                <p className="text-xs sm:text-base text-white/90 max-w-lg font-medium leading-relaxed">
-                  {activeSlide.subtitle}
-                </p>
-
-                <div className="pt-1 flex items-center justify-between gap-4">
-                  <button
-                    onClick={() => {
-                      setSearchQuery(activeSlide.targetQuery);
-                      setCurrentTab('categorias');
-                    }}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-[#FF6B5B]/30 transition-all active:scale-95"
-                  >
-                    <span>{activeSlide.ctaLabel}</span>
-                    <ArrowRight size={16} />
-                  </button>
-
-                  {/* Dots de carrossel */}
-                  <div className="flex items-center gap-1.5">
-                    {HERO_SLIDES.map((s, idx) => (
-                      <button
-                        key={s.title}
-                        type="button"
-                        aria-label={`Slide ${idx + 1}`}
-                        onClick={() => setHeroIndex(idx)}
-                        className={`h-2 rounded-full transition-all ${
-                          heroIndex === idx
-                            ? 'w-6 bg-[#FF6B5B]'
-                            : 'w-2 bg-white/70 hover:bg-white'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
           </section>
 
@@ -355,17 +267,16 @@ export const HomeScreen: React.FC = () => {
             </section>
           ) : allProducts.length === 0 ? (
             <section className="py-16 px-6 rounded-3xl border border-[#EDEAE4] bg-white shadow-xs flex flex-col items-center justify-center text-center w-full mb-10">
-              <div className="w-14 h-14 rounded-full bg-[#FFF1EE] flex items-center justify-center mb-4">
-                <PackageOpen size={28} className="text-[#FF6B5B]" />
+              <div className="w-14 h-14 rounded-full bg-[#FAF9F6] border border-[#EDEAE4] flex items-center justify-center mb-4">
+                <PackageOpen size={26} className="text-[#6B7280]" />
               </div>
-              <h2 className="text-2xl font-extrabold text-[#2D3142]">Catálogo em preparação</h2>
-              <p className="text-sm text-[#6B7280] max-w-md mt-2 leading-relaxed">
-                As novas peças da coleção SAGAS serão publicadas em breve. Atualize para verificar
-                o estoque mais recente.
+              <h2 className="text-xl font-extrabold text-[#2D3142]">Nenhum produto cadastrado ainda</h2>
+              <p className="text-sm text-[#6B7280] max-w-md mt-1.5 leading-relaxed">
+                Assim que os produtos forem cadastrados no ERP, eles aparecerão automaticamente aqui.
               </p>
               <button
                 onClick={() => fetchProductsFromERP()}
-                className="mt-6 px-6 py-2.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition"
+                className="mt-5 px-5 py-2.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-extrabold flex items-center gap-2 shadow-xs transition"
               >
                 <RefreshCw size={14} />
                 <span>Atualizar catálogo</span>
@@ -373,7 +284,6 @@ export const HomeScreen: React.FC = () => {
             </section>
           ) : (
             <>
-              {/* OFERTAS RELÂMPAGO — ⚡ + countdown escuro (hh:mm) e laranja/coral (ss) + grid 2/3/4/5/6 */}
               {flashSaleItems.length > 0 && activeChip === 'todos' && (
                 <section className="mb-10 flex flex-col gap-4 w-full">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -412,86 +322,18 @@ export const HomeScreen: React.FC = () => {
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
                     {flashSaleItems.map((item) => (
-                      <ProductCard
-                        key={item.id}
-                        product={item}
-                        flashProgressPct={75}
-                      />
+                      <ProductCard key={item.id} product={item} />
                     ))}
                   </div>
                 </section>
               )}
 
-              {/* TILES DE CATEGORIA — 2 cards grandes com foto + overlay escuro */}
-              {activeChip === 'todos' && (
-                <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-10 w-full">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('Feminino');
-                      setCurrentTab('categorias');
-                    }}
-                    className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[16/8] text-left group shadow-sm hover:shadow-md transition-all"
-                  >
-                    <img
-                      src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80"
-                      alt="Moda Feminina"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/85 via-[#2D3142]/25 to-transparent" />
-                    <div className="absolute inset-0 p-6 flex flex-col justify-end text-white">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#F4A26B]">
-                        Novos Looks
-                      </span>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
-                        Moda Feminina
-                      </h3>
-                      <span className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#2D3142] group-hover:bg-[#FF6B5B] group-hover:text-white text-xs font-extrabold w-fit transition-colors shadow-xs">
-                        <span>Ver Looks</span>
-                        <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('Infantil');
-                      setCurrentTab('categorias');
-                    }}
-                    className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[16/8] text-left group shadow-sm hover:shadow-md transition-all"
-                  >
-                    <img
-                      src="https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=1200&q=80"
-                      alt="Moda Infantil"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/85 via-[#2D3142]/25 to-transparent" />
-                    <div className="absolute inset-0 p-6 flex flex-col justify-end text-white">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#A8C686]">
-                        Tamanhos 2 ao 16
-                      </span>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
-                        Moda Infantil
-                      </h3>
-                      <span className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#2D3142] group-hover:bg-[#FF6B5B] group-hover:text-white text-xs font-extrabold w-fit transition-colors shadow-xs">
-                        <span>Explorar</span>
-                        <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </button>
-                </section>
-              )}
-
-              {/* MAIS VENDIDOS / CATÁLOGO — grid 2/3/4/5/6 */}
               <section className="flex flex-col gap-5 w-full mb-10">
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <h2 className="text-xl sm:text-2xl font-extrabold text-[#2D3142]">
                       {activeChip === 'todos'
-                        ? 'Mais Vendidos'
+                        ? 'Catálogo'
                         : chips.find((c) => c.id === activeChip)?.label || 'Catálogo'}
                     </h2>
                     <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5 font-medium">
@@ -523,60 +365,13 @@ export const HomeScreen: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
                     {filteredCatalog.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        highlightBadge={activeChip === 'todos' ? 'Mais Vendido' : undefined}
-                      />
+                      <ProductCard key={product.id} product={product} />
                     ))}
                   </div>
                 )}
               </section>
             </>
           )}
-
-          {/* BARRA DE CONFIANÇA — 4 itens com ícones coral/verde */}
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
-              <div className="w-10 h-10 rounded-full bg-[#EAF4E4] text-[#254F3A] flex items-center justify-center shrink-0">
-                <Truck size={19} />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-[#2D3142]">Frete grátis</p>
-                <p className="text-[11px] text-[#6B7280]">Acima de R$ 149</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
-              <div className="w-10 h-10 rounded-full bg-[#FFF1EE] text-[#FF6B5B] flex items-center justify-center shrink-0">
-                <RotateCcw size={19} />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-[#2D3142]">Troca em 30 dias</p>
-                <p className="text-[11px] text-[#6B7280]">Primeira troca grátis</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
-              <div className="w-10 h-10 rounded-full bg-[#FFF1EE] text-[#E4602C] flex items-center justify-center shrink-0">
-                <CreditCard size={19} />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-[#2D3142]">6x sem juros</p>
-                <p className="text-[11px] text-[#6B7280]">Ou 5% OFF no PIX</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
-              <div className="w-10 h-10 rounded-full bg-[#EAF4E4] text-[#254F3A] flex items-center justify-center shrink-0">
-                <ShieldCheck size={19} />
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-[#2D3142]">Compra segura</p>
-                <p className="text-[11px] text-[#6B7280]">Proteção SSL 100%</p>
-              </div>
-            </div>
-          </section>
         </>
       )}
     </div>
