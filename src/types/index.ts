@@ -8,6 +8,8 @@ export interface ProductColor {
 export interface Product {
   id: string;
   name: string;
+  brand?: string;
+  sku?: string;
   category: 'infantil' | 'feminino' | 'combos' | 'novidades' | string;
   subCategory?: string;
   ageGroup?: string;
@@ -34,6 +36,7 @@ export interface Product {
   costPrice?: number;
   stock?: number;
   variations?: import('./erp').ProductVariation[];
+  weightGrams?: number;
 }
 
 export interface CartItem {
@@ -116,11 +119,12 @@ export interface UserProfile {
   uid: string;
   displayName: string | null;
   email: string | null;
-  photoURL: string | null;
+  photoURL?: string | null;
   isVip?: boolean;
   cashback?: number;
   activeOrdersCount?: number;
   couponsCount?: number;
+  role?: string;
 }
 
 export interface SavedCardItem {
@@ -150,7 +154,6 @@ export interface StoreSettings {
   merchantName: string;
   merchantCity: string;
   mercadoPagoPublicKey?: string;
-  mercadoPagoAccessToken?: string;
   gatewayMode: 'demo' | 'mercadopago' | 'pix_chave';
 }
 

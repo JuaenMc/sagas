@@ -20,9 +20,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
@@ -30,6 +27,16 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
+      proxy: {
+        '/api': {
+          target:
+            env.VITE_ERP_API_URL ||
+            env.VITE_BACKEND_URL ||
+            env.VITE_API_URL ||
+            'http://localhost:3001',
+          changeOrigin: true,
+        },
+      },
     },
   };
 });

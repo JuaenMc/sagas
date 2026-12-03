@@ -122,7 +122,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
       title: `${detailedProduct.name} | R$ ${activePrice.toFixed(2)} — SAGAS.MODA (${detailedProduct.category})`,
       description: `Compre ${detailedProduct.name} na SAGAS.MODA por R$ ${activePrice.toFixed(
         2
-      )} (ou R$ ${(activePrice * 0.9).toFixed(2)} no PIX). Tecido: ${
+      )} (ou R$ ${(activePrice * 0.95).toFixed(2)} no PIX). Tecido: ${
         semanticAttrs.material
       }. Caimento: ${semanticAttrs.fit}. Ocasião: ${semanticAttrs.occasion.join(
         ', '
@@ -159,23 +159,30 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
       : [];
 
   return (
-    <div className="flex flex-col w-full pb-32 text-[#171b2b] bg-[#FAF9F6]">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAE6DF] px-4 py-3 flex items-center justify-between shadow-xs">
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col w-full pb-28 text-sagas-ink animate-fade-in">
+      <div className="flex items-center justify-between pb-4 mb-4 border-b border-sagas-border">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#171b2b] transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-sagas-borderSoft shrink-0"
             aria-label="Voltar"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeft size={20} />
           </button>
-          <h1 className="font-extrabold text-xs sm:text-sm text-[#171b2b] tracking-tight uppercase truncate max-w-[200px]">
-            Detalhes Do Produto
-          </h1>
+          <div className="min-w-0">
+            <nav className="flex items-center gap-1 text-[11px] text-sagas-stone mb-0.5">
+              <span className="capitalize">{detailedProduct.category}</span>
+              <ChevronRight size={12} />
+              <span className="text-sagas-ink font-medium truncate">
+                {detailedProduct.subCategory || 'Catálogo'}
+              </span>
+            </nav>
+            <h1 className="font-serif text-xl sm:text-2xl text-sagas-ink truncate">
+              {detailedProduct.title || detailedProduct.name}
+            </h1>
+          </div>
         </div>
-
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => {
               if (navigator.share) {
@@ -185,33 +192,19 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 });
               }
             }}
-            className="w-9 h-9 flex items-center justify-center rounded-full text-gray-600 hover:text-black hover:bg-gray-100 transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-sagas-stone hover:bg-sagas-borderSoft"
             aria-label="Compartilhar"
           >
-            <Share2 size={20} />
+            <Share2 size={18} />
           </button>
-        </div>
-      </header>
-
-      {/* Breadcrumb */}
-      <div className="px-4 pt-3 pb-2 flex items-center justify-between">
-        <div className="flex items-center gap-1 text-xs text-gray-500">
-          <span className="text-[#3d6751] font-bold capitalize">{detailedProduct.category}</span>
-          <ChevronRight size={14} />
-          <span className="text-[#171b2b] font-semibold">
-            {detailedProduct.subCategory || 'Catálogo'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
           <button
             onClick={() => toggleFavorite(detailedProduct.id)}
-            className="w-9 h-9 rounded-full bg-white border border-[#EAE6DF] flex items-center justify-center shadow-xs active:scale-90 transition-transform"
+            className="w-9 h-9 rounded-lg bg-sagas-white border border-sagas-border flex items-center justify-center"
             aria-label="Favoritar"
           >
             <Heart
-              size={18}
-              className={favorited ? 'text-[#ff6b57] fill-[#ff6b57]' : 'text-gray-500'}
+              size={16}
+              className={favorited ? 'text-sagas-terracotta fill-sagas-terracotta' : 'text-sagas-stone'}
             />
           </button>
         </div>
@@ -221,7 +214,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start mb-6 w-full">
         {/* Galeria de Imagens */}
         <div className="w-full flex flex-col">
-          <div className="relative w-full aspect-[3/4] rounded-[28px] overflow-hidden bg-gray-100 shadow-md border border-[#EAE6DF] flex items-center justify-center">
+          <div className="relative w-full aspect-[3/4] overflow-hidden bg-sagas-image shadow-md border border-sagas-border flex items-center justify-center">
             {galleryImages.length > 0 ? (
               <img
                 src={galleryImages[currentImageIndex] || galleryImages[0]}
@@ -229,8 +222,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 className="w-full h-full object-cover transition-all duration-300"
               />
             ) : (
-              <div className="flex flex-col items-center justify-center text-gray-400 gap-2 p-6 text-center">
-                <ShoppingBag size={48} className="text-gray-300" />
+              <div className="flex flex-col items-center justify-center text-sagas-stone gap-2 p-6 text-center">
+                <ShoppingBag size={48} className="text-sagas-stone" />
                 <span className="text-xs font-semibold">Sem imagem cadastrada</span>
               </div>
             )}
@@ -245,7 +238,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                       (currentImageIndex - 1 + galleryImages.length) % galleryImages.length
                     );
                   }}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-[#2D3142] shadow-md flex items-center justify-center active:scale-90 transition-all backdrop-blur-xs z-10"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-sagas-white/85 hover:bg-sagas-white text-[#2D3142] shadow-md flex items-center justify-center active:scale-90 transition-all backdrop-blur-xs z-10"
                   aria-label="Imagem anterior"
                 >
                   <ChevronRight size={18} className="rotate-180" />
@@ -256,7 +249,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                     e.stopPropagation();
                     setCurrentImageIndex((currentImageIndex + 1) % galleryImages.length);
                   }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-[#2D3142] shadow-md flex items-center justify-center active:scale-90 transition-all backdrop-blur-xs z-10"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-sagas-white/85 hover:bg-sagas-white text-[#2D3142] shadow-md flex items-center justify-center active:scale-90 transition-all backdrop-blur-xs z-10"
                   aria-label="Próxima imagem"
                 >
                   <ChevronRight size={18} />
@@ -266,10 +259,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
 
             <button
               onClick={() => setIsVirtualFittingOpen(true)}
-              className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-md active:scale-95 transition-all border border-gray-100 z-10"
+              className="absolute bottom-4 left-4 bg-sagas-white/95 backdrop-blur-md px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-md active:scale-95 transition-all border border-sagas-borderSoft z-10"
             >
-              <Eye size={17} className="text-[#ff6b57]" />
-              <span className="text-xs font-bold text-[#171b2b]">Provador Virtual</span>
+              <Eye size={17} className="text-sagas-terracotta" />
+              <span className="text-xs font-bold text-sagas-ink">Provador Virtual</span>
             </button>
 
             {galleryImages.length > 0 && (
@@ -287,9 +280,9 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 <button
                   key={idx}
                   onClick={() => setCurrentImageIndex(idx)}
-                  className={`w-14 h-14 rounded-xl overflow-hidden shadow-xs shrink-0 transition-all ${
+                  className={`w-14 h-14 rounded-xl overflow-hidden shadow-soft shrink-0 transition-all ${
                     currentImageIndex === idx
-                      ? 'ring-2 ring-[#ff6b57] scale-105'
+                      ? 'ring-2 ring-[#C85A3F] scale-105'
                       : 'opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -303,41 +296,44 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
         {/* Informações do Produto */}
         <div className="w-full flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold text-[#3d6751] uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-[#2F5D46] uppercase tracking-wider">
               {detailedProduct.brand || 'SAGAS.MODA'}
             </span>
             {isLoadingDetail && (
-              <span className="text-[11px] text-gray-400 animate-pulse">Sincronizando...</span>
+              <span className="text-[11px] text-sagas-stone animate-pulse">Atualizando...</span>
             )}
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black text-[#171b2b] tracking-tight leading-snug">
+          <h2 className="font-serif text-2xl sm:text-3xl text-sagas-ink leading-snug">
             {detailedProduct.title || detailedProduct.name}
           </h2>
 
           {/* Preço e SKU */}
           <div className="flex flex-col">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-[#ff6b57]">
+              <span className="text-2xl font-semibold text-sagas-terracotta">
                 R$ {activePrice.toFixed(2).replace('.', ',')}
               </span>
               {detailedProduct.originalPrice && (
-                <span className="text-sm text-gray-400 line-through">
+                <span className="text-sm text-sagas-stone line-through">
                   R$ {detailedProduct.originalPrice.toFixed(2).replace('.', ',')}
                 </span>
               )}
               {activeSku && (
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sagas-image text-sagas-stone">
                   SKU: {activeSku}
                 </span>
               )}
             </div>
-            <span className="text-xs text-gray-500 mt-0.5">
+            <span className="text-xs text-sagas-stone mt-0.5">
               ou até 3x de{' '}
-              <strong className="text-[#171b2b]">
+              <strong className="text-sagas-ink">
                 R$ {(activePrice / 3).toFixed(2).replace('.', ',')}
               </strong>{' '}
               sem juros
+            </span>
+            <span className="mt-1 inline-flex w-fit rounded-lg bg-sagas-sageSoft px-2 py-1 text-xs font-semibold text-sagas-sage">
+              PIX com 5% OFF
             </span>
           </div>
 
@@ -345,10 +341,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
           {detailedProduct.colors && detailedProduct.colors.length > 0 && (
             <div className="space-y-2 pt-1">
               <div className="flex justify-between text-xs">
-                <span className="font-bold text-gray-800">
-                  Cor: <strong className="text-[#171b2b]">{selectedColor}</strong>
+                <span className="font-bold text-sagas-ink">
+                  Cor: <strong className="text-sagas-ink">{selectedColor}</strong>
                 </span>
-                <span className="text-gray-500">{detailedProduct.colors.length} opções</span>
+                <span className="text-sagas-stone">{detailedProduct.colors.length} opções</span>
               </div>
 
               <div className="flex items-center gap-3">
@@ -356,9 +352,9 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                   <button
                     key={col.name}
                     onClick={() => setSelectedColor(col.name)}
-                    className={`w-9 h-9 rounded-full transition-all flex items-center justify-center shadow-xs ${
+                    className={`w-9 h-9 rounded-full transition-all flex items-center justify-center shadow-soft ${
                       selectedColor === col.name
-                        ? 'ring-3 ring-[#ff6b57] ring-offset-2 scale-110'
+                        ? 'ring-3 ring-[#C85A3F] ring-offset-2 scale-110'
                         : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: col.hex }}
@@ -368,8 +364,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                       <Check
                         size={14}
                         className={
-                          col.hex === '#F7DE9B' || col.hex === '#FAF9F6' || col.hex === '#FFFFFF'
-                            ? 'text-gray-800'
+                          col.hex === '#F7DE9B' || col.hex === '#FAF8F5' || col.hex === '#FFFFFF'
+                            ? 'text-sagas-ink'
                             : 'text-white'
                         }
                       />
@@ -384,10 +380,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
           {detailedProduct.sizes && detailedProduct.sizes.length > 0 && (
             <div className="space-y-2 pt-1">
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-gray-800">Tamanho</span>
+                <span className="font-bold text-sagas-ink">Tamanho</span>
                 <button
                   onClick={() => setIsSizeGuideOpen(true)}
-                  className="text-[#ff6b57] font-bold text-xs flex items-center gap-1 hover:underline"
+                  className="text-sagas-terracotta font-bold text-xs flex items-center gap-1 hover:underline"
                 >
                   <span>Tabela de Medidas</span>
                 </button>
@@ -398,10 +394,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                   <button
                     key={size}
                     onClick={() => setSelectedSize(size)}
-                    className={`py-3 rounded-2xl text-xs font-extrabold border transition-all ${
+                    className={`py-3 rounded-2xl text-xs font-semibold border transition-all ${
                       selectedSize === size
-                        ? 'bg-[#171b2b] text-white border-[#171b2b] shadow-md'
-                        : 'bg-white text-gray-800 border-[#EAE6DF] hover:bg-gray-50'
+                        ? 'bg-sagas-ink text-white border-[#1A1918] shadow-md'
+                        : 'bg-sagas-white text-sagas-ink border-sagas-border hover:bg-sagas-linen'
                     }`}
                   >
                     {size}
@@ -414,31 +410,31 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
           {/* Quantidade e Estoque */}
           <div className="space-y-1.5 pt-1">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-gray-800">Quantidade</span>
+              <span className="font-bold text-sagas-ink">Quantidade</span>
               {isOutOfStock ? (
                 <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
                   Esgotado nesta variação
                 </span>
               ) : (
                 <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full">
-                  ✓ {activeStock} em estoque
+                  {activeStock} em estoque
                 </span>
               )}
             </div>
 
-            <div className="flex items-center justify-between bg-white border border-[#EAE6DF] rounded-2xl p-1.5 w-32 shadow-xs">
+            <div className="flex items-center justify-between bg-sagas-white border border-sagas-border rounded-2xl p-1.5 w-32 shadow-soft">
               <button
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 disabled={isOutOfStock}
-                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 disabled:opacity-40 flex items-center justify-center text-gray-700 font-bold transition-colors"
+                className="w-8 h-8 rounded-xl bg-sagas-image hover:bg-sagas-borderSoft disabled:opacity-40 flex items-center justify-center text-sagas-ink font-bold transition-colors"
               >
                 <Minus size={14} />
               </button>
-              <span className="font-black text-sm text-[#171b2b]">{quantity}</span>
+              <span className="font-semibold text-sm text-sagas-ink">{quantity}</span>
               <button
                 onClick={() => setQuantity(Math.min(activeStock || 99, quantity + 1))}
                 disabled={isOutOfStock || quantity >= activeStock}
-                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 disabled:opacity-40 flex items-center justify-center text-gray-700 font-bold transition-colors"
+                className="w-8 h-8 rounded-xl bg-sagas-image hover:bg-sagas-borderSoft disabled:opacity-40 flex items-center justify-center text-sagas-ink font-bold transition-colors"
               >
                 <Plus size={14} />
               </button>
@@ -447,66 +443,66 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
 
           {/* Selos de Confiança */}
           <div className="grid grid-cols-3 gap-2 pt-2">
-            <div className="p-3 rounded-2xl bg-white border border-[#EAE6DF] flex flex-col items-center text-center gap-1 shadow-xs">
+            <div className="p-3 rounded-2xl bg-sagas-white border border-sagas-border flex flex-col items-center text-center gap-1 shadow-soft">
               <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700">
                 <Truck size={16} />
               </div>
-              <span className="text-[11px] font-extrabold text-[#171b2b]">Envio Rápido</span>
-              <span className="text-[9px] text-gray-500">Para todo o Brasil</span>
+              <span className="text-[11px] font-semibold text-sagas-ink">Frete grátis</span>
+              <span className="text-[9px] text-sagas-stone">Acima de R$ 199</span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-white border border-[#EAE6DF] flex flex-col items-center text-center gap-1 shadow-xs">
-              <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-[#ff6b57]">
+            <div className="p-3 rounded-2xl bg-sagas-white border border-sagas-border flex flex-col items-center text-center gap-1 shadow-soft">
+              <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-sagas-terracotta">
                 <Sparkles size={16} />
               </div>
-              <span className="text-[11px] font-extrabold text-[#171b2b]">Pix -5%</span>
-              <span className="text-[9px] text-gray-500">
+              <span className="text-[11px] font-semibold text-sagas-ink">Pix -5%</span>
+              <span className="text-[9px] text-sagas-stone">
                 R$ {(activePrice * 0.95).toFixed(2).replace('.', ',')} à vista
               </span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-white border border-[#EAE6DF] flex flex-col items-center text-center gap-1 shadow-xs">
+            <div className="p-3 rounded-2xl bg-sagas-white border border-sagas-border flex flex-col items-center text-center gap-1 shadow-soft">
               <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-700">
                 <RotateCcw size={16} />
               </div>
-              <span className="text-[11px] font-extrabold text-[#171b2b]">Troca Fácil</span>
-              <span className="text-[9px] text-gray-500">Em até 30 dias</span>
+              <span className="text-[11px] font-semibold text-sagas-ink">Troca Fácil</span>
+              <span className="text-[9px] text-sagas-stone">Em até 30 dias</span>
             </div>
           </div>
 
           {/* Accordions */}
           <div className="space-y-2 pt-2">
-            <div className="rounded-2xl bg-white border border-[#EAE6DF] overflow-hidden shadow-xs">
+            <div className="rounded-2xl bg-sagas-white border border-sagas-border overflow-hidden shadow-soft">
               <button
                 onClick={() => setIsDescOpen(!isDescOpen)}
-                className="w-full p-4 flex items-center justify-between text-left text-xs font-bold text-[#171b2b]"
+                className="w-full p-4 flex items-center justify-between text-left text-xs font-bold text-sagas-ink"
               >
                 <span>Descrição do Produto</span>
                 {isDescOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </button>
               {isDescOpen && (
-                <div className="px-4 pb-4 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
+                <div className="px-4 pb-4 text-xs text-sagas-stone leading-relaxed border-t border-sagas-borderSoft pt-3">
                   {detailedProduct.description || 'Sem descrição adicional.'}
                 </div>
               )}
             </div>
 
             {detailedProduct.fabricInfo && (
-              <div className="rounded-2xl bg-white border border-[#EAE6DF] overflow-hidden shadow-xs">
+              <div className="rounded-2xl bg-sagas-white border border-sagas-border overflow-hidden shadow-soft">
                 <button
                   onClick={() => setIsFabricOpen(!isFabricOpen)}
-                  className="w-full p-4 flex items-center justify-between text-left text-xs font-bold text-[#171b2b]"
+                  className="w-full p-4 flex items-center justify-between text-left text-xs font-bold text-sagas-ink"
                 >
                   <span>Medidas e Tecido</span>
                   {isFabricOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </button>
                 {isFabricOpen && (
-                  <div className="px-4 pb-4 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3 space-y-2">
+                  <div className="px-4 pb-4 text-xs text-sagas-stone leading-relaxed border-t border-sagas-borderSoft pt-3 space-y-2">
                     <p>
                       <strong>Composição:</strong> {detailedProduct.fabricInfo}
                     </p>
                     {detailedProduct.measurementsInfo && (
-                      <pre className="whitespace-pre-wrap font-sans bg-gray-50 p-2.5 rounded-xl text-[11px]">
+                      <pre className="whitespace-pre-wrap font-sans bg-sagas-linen p-2.5 rounded-xl text-[11px]">
                         {detailedProduct.measurementsInfo}
                       </pre>
                     )}
@@ -521,10 +517,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
             <button
               onClick={handleAddToCart}
               disabled={isOutOfStock}
-              className={`flex-1 py-3.5 px-4 rounded-full border-2 font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-xs ${
+              className={`flex-1 py-3.5 px-4 rounded-full border-2 font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-soft ${
                 isOutOfStock
-                  ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'border-[#ff6b57] text-[#ff6b57] hover:bg-[#ff6b57]/5 active:scale-95'
+                  ? 'border-sagas-border bg-sagas-image text-sagas-stone cursor-not-allowed'
+                  : 'border-sagas-terracotta text-sagas-terracotta hover:bg-sagas-terracotta/5 active:scale-95'
               }`}
             >
               <ShoppingBag size={18} />
@@ -534,10 +530,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
             <button
               onClick={handleBuyNow}
               disabled={isOutOfStock}
-              className={`flex-1 py-3.5 px-4 rounded-full font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-3.5 px-4 rounded-full font-semibold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 ${
                 isOutOfStock
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-[#ff6b57] hover:bg-[#ff5745] text-white active:scale-95'
+                  ? 'bg-sagas-border text-sagas-stone cursor-not-allowed'
+                  : 'bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white active:scale-95'
               }`}
             >
               <Lock size={16} />
@@ -548,15 +544,15 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
       </div>
 
       {/* Barra Fixa Mobile */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EAE6DF] p-3 px-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] w-full lg:hidden">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-sagas-white/95 backdrop-blur-md border-t border-sagas-border p-3 px-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] w-full lg:hidden">
         <div className="flex items-center gap-3">
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
             className={`flex-1 py-3 px-3 rounded-full border-2 font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
               isOutOfStock
-                ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
-                : 'border-[#ff6b57] text-[#ff6b57] hover:bg-[#ff6b57]/5 active:scale-95'
+                ? 'border-sagas-border bg-sagas-image text-sagas-stone cursor-not-allowed'
+                : 'border-sagas-terracotta text-sagas-terracotta hover:bg-sagas-terracotta/5 active:scale-95'
             }`}
           >
             <ShoppingBag size={16} />
@@ -566,10 +562,10 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
           <button
             onClick={handleBuyNow}
             disabled={isOutOfStock}
-            className={`flex-1 py-3 px-3 rounded-full font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-3 px-3 rounded-full font-semibold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 ${
               isOutOfStock
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-[#ff6b57] hover:bg-[#ff5745] text-white active:scale-95'
+                ? 'bg-sagas-border text-sagas-stone cursor-not-allowed'
+                : 'bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white active:scale-95'
             }`}
           >
             <Lock size={15} />

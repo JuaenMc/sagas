@@ -1,111 +1,226 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import {
-  Search,
-  Heart,
-  Star,
-  ChevronRight,
-  ShoppingBag,
-  ArrowRight,
-  Layers,
-  Flame,
-  Sparkles,
   AlertCircle,
   RefreshCw,
   PackageOpen,
+  ArrowRight,
+  Truck,
+  RotateCcw,
+  CreditCard,
+  ShieldCheck,
+  Zap,
+  Flame,
+  Sparkles,
 } from 'lucide-react';
+import { Product } from '../types';
+import { ProductCard } from './ProductCard';
+
+type CategoryChip =
+  | 'todos'
+  | 'novidades'
+  | 'feminino'
+  | 'infantil'
+  | 'ofertas'
+  | 'combos';
+
+const matchesChip = (product: Product, chip: CategoryChip): boolean => {
+  const category = (product.category || '').toLowerCase();
+  const sub = (product.subCategory || '').toLowerCase();
+  const name = (product.title || product.name || '').toLowerCase();
+  const badge = (product.badge || '').toLowerCase();
+
+  switch (chip) {
+    case 'todos':
+      return true;
+    case 'feminino':
+      return (
+        category.includes('femin') ||
+        sub.includes('femin') ||
+        name.includes('vestido') ||
+        category === 'mulher'
+      );
+    case 'infantil':
+      return (
+        category.includes('infan') ||
+        category.includes('beb') ||
+        sub.includes('infan') ||
+        sub.includes('beb') ||
+        Boolean(product.ageGroup)
+      );
+    case 'novidades':
+      return category.includes('novidad') || badge.includes('novo') || Boolean(product.isFlashSale);
+    case 'combos':
+      return (
+        product.isComboEligible ||
+        category.includes('combo') ||
+        badge.includes('combo') ||
+        name.includes('combo')
+      );
+    case 'ofertas':
+      return (
+        Boolean(product.isFlashSale) ||
+        Boolean(product.discountPercent && product.discountPercent > 0) ||
+        Boolean(product.originalPrice && product.originalPrice > product.price) ||
+        badge.includes('off') ||
+        badge.includes('promo') ||
+        badge.includes('oferta')
+      );
+    default:
+      return true;
+  }
+};
+
+const HERO_SLIDES = [
+  {
+    pill: 'Combo: 3 Peças por R$ 100',
+    title: 'Coleção Primavera / Verão 2025',
+    subtitle: 'Leveza, frescor e looks combinando para a família.',
+    ctaLabel: 'Comprar Agora',
+    targetQuery: 'Combo',
+    image:
+      'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=1600&q=85',
+  },
+  {
+    pill: 'Novidades da Semana',
+    title: 'Moda Feminina com Conforto & Cor',
+    subtitle: 'Vestidos fluidos, conjuntos versáteis e modelagem brasileira.',
+    ctaLabel: 'Ver Looks Femininos',
+    targetQuery: 'Feminino',
+    image:
+      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=85',
+  },
+  {
+    pill: 'Algodão 100% Orgânico',
+    title: 'Moda Infantil Feita para Brincar',
+    subtitle: 'Tecidos macios, respiráveis e resistentes para todas as fases.',
+    ctaLabel: 'Explorar Infantil',
+    targetQuery: 'Infantil',
+    image:
+      'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=1600&q=85',
+  },
+];
 
 export const HomeScreen: React.FC = () => {
   const {
-    openProductDetail,
-    toggleFavorite,
-    isFavorite,
     setCurrentTab,
-    addToCart,
+    setSearchQuery,
     products,
     isLoadingProducts,
     productsError,
     fetchProductsFromERP,
     searchQuery,
-    setSearchQuery,
   } = useCart();
 
-  const [activeCategoryChip, setActiveCategoryChip] = useState<
-    'novidades' | 'feminino' | 'infantil' | 'promocoes' | 'combos' | 'acessorios'
-  >('feminino');
+  const [activeChip, setActiveChip] = useState<CategoryChip>('todos');
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [countdown, setCountdown] = useState({ hh: '04', mm: '28', ss: '12' });
 
-  // Garantir sincronização com a API do ERP ao montar a tela
+  // Countdown visual de Ofertas Relâmpago (até a próxima janela de 6h)
   useEffect(() => {
-    fetchProductsFromERP();
+    const tick = () => {
+      const now = new Date();
+      const secsInBlock = 6 * 3600;
+      const elapsed = (now.getHours() % 6) * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const remaining = Math.max(0, secsInBlock - elapsed);
+      const hh = String(Math.floor(remaining / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
+      const ss = String(remaining % 60).padStart(2, '0');
+      setCountdown({ hh, mm, ss });
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const allProducts = products || [];
 
-  // Filtro de busca em tempo real exclusivamente sobre os produtos reais da API
-  const searchFilteredProducts = searchQuery.trim()
-    ? allProducts.filter((p) => {
-        const q = searchQuery.toLowerCase().trim();
-        const pName = (p.title || p.name || '').toLowerCase();
-        const matchesName = pName.includes(q);
-        const matchesCategory = (p.category || '').toLowerCase().includes(q);
-        const matchesSubCategory = p.subCategory
-          ? p.subCategory.toLowerCase().includes(q)
-          : false;
-        return matchesName || matchesCategory || matchesSubCategory;
-      })
-    : [];
+  const searchFilteredProducts = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const q = searchQuery.toLowerCase().trim();
+    return allProducts.filter((p) => {
+      const pName = (p.title || p.name || '').toLowerCase();
+      const matchesName = pName.includes(q);
+      const matchesCategory = (p.category || '').toLowerCase().includes(q);
+      const matchesSubCategory = p.subCategory
+        ? p.subCategory.toLowerCase().includes(q)
+        : false;
+      return matchesName || matchesCategory || matchesSubCategory;
+    });
+  }, [allProducts, searchQuery]);
 
-  const flashSaleItems = allProducts.filter(
-    (p) =>
-      p.isFlashSale ||
-      p.badge?.includes('OFF') ||
-      p.badge?.includes('Combo') ||
-      (p.variations && p.variations.length > 1)
+  const filteredCatalog = useMemo(
+    () => allProducts.filter((p) => matchesChip(p, activeChip)),
+    [allProducts, activeChip]
   );
-  const bestSellers = allProducts;
+
+  const flashSaleItems = useMemo(() => {
+    const flagged = allProducts.filter(
+      (p) =>
+        p.isFlashSale ||
+        (p.discountPercent && p.discountPercent > 0) ||
+        (p.originalPrice && p.originalPrice > p.price) ||
+        p.badge?.toLowerCase().includes('off')
+    );
+    return flagged.length > 0 ? flagged.slice(0, 6) : allProducts.slice(0, 6);
+  }, [allProducts]);
+
+  const activeSlide = HERO_SLIDES[heroIndex] || HERO_SLIDES[0];
+
+  const chips: {
+    id: CategoryChip;
+    label: string;
+    badge?: string;
+    isPromo?: boolean;
+  }[] = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'novidades', label: 'Novidades', badge: 'Novo' },
+    { id: 'feminino', label: 'Feminino' },
+    { id: 'infantil', label: 'Infantil' },
+    { id: 'ofertas', label: 'Promoções', isPromo: true },
+    { id: 'combos', label: 'Combos' },
+  ];
 
   return (
-    <div className="flex flex-col w-full pb-12 text-[#171b2b]">
-      {/* Banner de Erro de Conexão com a API */}
+    <div className="flex flex-col w-full pb-12 text-[#2D3142] animate-fade-in">
       {productsError && (
-        <div className="my-3 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center justify-between text-xs text-red-800">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle size={18} className="text-red-600 shrink-0" />
-            <div>
-              <span className="font-bold block">Erro ao carregar produtos do servidor</span>
-              <span className="text-[11px] text-red-600">{productsError}</span>
+        <div className="mb-5 p-4 bg-[#FFF1EE] border border-[#FF6B5B]/30 rounded-2xl flex items-center justify-between gap-3 text-xs text-[#2D3142] shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertCircle size={18} className="text-[#FF6B5B] shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold block">Não foi possível carregar o catálogo</span>
+              <span className="text-[11px] text-[#6B7280] truncate block">{productsError}</span>
             </div>
           </div>
           <button
             onClick={() => fetchProductsFromERP()}
-            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition shrink-0"
+            className="px-4 py-2 bg-[#FF6B5B] hover:bg-[#E4602C] text-white rounded-full font-bold text-xs flex items-center gap-1.5 transition shrink-0"
           >
             <RefreshCw size={12} />
-            <span>Tentar Novamente</span>
+            <span>Reconectar</span>
           </button>
         </div>
       )}
 
       {searchQuery.trim().length > 0 ? (
-        /* Resultados de Busca em Tempo Real */
-        <section className="px-4 py-4 flex flex-col gap-3 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-1 border-b border-gray-100">
+        <section className="flex flex-col gap-5">
+          <div className="flex items-end justify-between gap-3 pb-3 border-b border-[#EDEAE4]">
             <div>
-              <span className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold block">
-                Filtro em tempo real
+              <span className="text-[11px] text-[#6B7280] uppercase tracking-wider font-bold block">
+                Busca no catálogo
               </span>
-              <h2 className="text-base font-black text-[#171b2b]">
-                Resultados para "{searchQuery}"
+              <h2 className="text-2xl font-extrabold text-[#2D3142]">
+                Resultados para “{searchQuery}”
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-[#bfedd1] text-[#254f3a] text-xs font-bold">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold text-[#6B7280]">
                 {searchFilteredProducts.length}{' '}
-                {searchFilteredProducts.length === 1 ? 'item' : 'itens'}
+                {searchFilteredProducts.length === 1 ? 'peça' : 'peças'}
               </span>
               <button
                 onClick={() => setSearchQuery('')}
-                className="text-xs text-[#ff6b57] font-bold hover:underline"
+                className="text-xs text-[#FF6B5B] font-bold hover:underline"
               >
                 Limpar
               </button>
@@ -113,462 +228,355 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {searchFilteredProducts.length === 0 ? (
-            <div className="p-8 bg-white rounded-3xl border border-gray-200 text-center flex flex-col items-center gap-3 mt-2">
-              <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
-                <Search size={24} />
-              </div>
-              <h3 className="font-bold text-sm text-[#171b2b]">Nenhum produto encontrado</h3>
-              <p className="text-xs text-gray-500 max-w-xs">
-                Não encontramos peças correspondentes a "{searchQuery}".
+            <div className="py-16 text-center bg-white rounded-3xl border border-[#EDEAE4] flex flex-col items-center gap-3 shadow-xs">
+              <PackageOpen size={32} className="text-[#FF6B5B]/60" />
+              <h3 className="text-xl font-extrabold text-[#2D3142]">Nenhuma peça encontrada</h3>
+              <p className="text-sm text-[#6B7280] max-w-sm">
+                Não encontramos resultados para “{searchQuery}”. Tente outro termo ou explore o
+                catálogo completo.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 mt-2 w-full">
-              {searchFilteredProducts.map((product) => {
-                const favorited = isFavorite(product.id);
-                const displayImg =
-                  product.coverImageUrl ||
-                  (product.images && product.images.length > 0 ? product.images[0] : '');
-                const displayName = product.title || product.name;
-                const isOutOfStock = (product.stock ?? 1) <= 0;
-
-                return (
-                  <article
-                    key={product.id}
-                    onClick={() => openProductDetail(product)}
-                    className="cursor-pointer flex flex-col bg-white rounded-2xl overflow-hidden shadow-xs border border-[#EAE6DF] hover:shadow-md transition-all relative group"
-                  >
-                    <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden flex items-center justify-center">
-                      {displayImg ? (
-                        <img
-                          src={displayImg}
-                          alt={displayName}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <ShoppingBag size={32} className="text-gray-300" />
-                      )}
-                      <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
-                        {isOutOfStock ? (
-                          <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold shadow-xs">
-                            Esgotado
-                          </span>
-                        ) : product.badge ? (
-                          <span className="px-2 py-0.5 rounded-full bg-[#ff6b57] text-white text-[10px] font-bold shadow-xs">
-                            {product.badge}
-                          </span>
-                        ) : null}
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFavorite(product.id);
-                        }}
-                        className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs active:scale-90 transition-transform ${
-                          favorited ? 'text-[#ff6b57]' : 'text-gray-600 hover:text-black'
-                        }`}
-                        aria-label="Favoritar Produto"
-                      >
-                        <Heart size={16} className={favorited ? 'fill-[#ff6b57]' : ''} />
-                      </button>
-                    </div>
-
-                    <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-                      <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">
-                          {product.category === 'infantil' ? 'Moda Infantil' : 'Moda Feminina'}
-                        </span>
-                        <h3 className="text-xs font-semibold text-[#171b2b] line-clamp-2 leading-snug">
-                          {displayName}
-                        </h3>
-                      </div>
-
-                      <div className="flex flex-col pt-1">
-                        {product.originalPrice && (
-                          <span className="text-[11px] text-gray-400 line-through">
-                            R$ {product.originalPrice.toFixed(2).replace('.', ',')}
-                          </span>
-                        )}
-                        <span className="text-base font-black text-[#171b2b] leading-none mt-0.5">
-                          R$ {product.price.toFixed(2).replace('.', ',')}
-                        </span>
-                        <span className="text-[10px] text-gray-500 mt-1">
-                          3x de{' '}
-                          <strong className="text-[#171b2b]">
-                            R$ {(product.price / 3).toFixed(2).replace('.', ',')}
-                          </strong>{' '}
-                          s/ juros
-                        </span>
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isOutOfStock) return;
-                            addToCart(
-                              product,
-                              product.colors[0]?.name || 'Padrão',
-                              product.sizes[0] || 'M'
-                            );
-                          }}
-                          disabled={isOutOfStock}
-                          className={`mt-2 w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition shadow-xs ${
-                            isOutOfStock
-                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                              : 'bg-[#ff6b57] hover:bg-[#e05340] text-white active:scale-95'
-                          }`}
-                        >
-                          <ShoppingBag size={13} />
-                          <span>{isOutOfStock ? 'Esgotado' : 'Adicionar à Sacola'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {searchFilteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
             </div>
           )}
         </section>
       ) : (
         <>
-          {/* Chips de Categorias */}
-          <section className="w-full pt-3 pb-2 overflow-x-auto no-scrollbar">
-            <div className="flex items-center gap-2 px-0 w-max">
-              <button
-                onClick={() => setActiveCategoryChip('novidades')}
-                className={`flex items-center gap-1.5 py-2 px-3.5 rounded-full text-xs font-semibold shadow-xs active:scale-95 transition-all ${
-                  activeCategoryChip === 'novidades'
-                    ? 'bg-[#171b2b] text-white'
-                    : 'bg-white text-[#171b2b] border border-[#EAE6DF]'
-                }`}
-              >
-                <span>Novidades</span>
-                <span className="bg-[#ff6b57] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
-                  Novo
-                </span>
-              </button>
+          {/* CHIPS DE CATEGORIA — rounded-full, ativo --neutral, Novidades + coral Novo, Promoções verde + 🔥 */}
+          <section className="w-full pb-2 overflow-x-auto no-scrollbar mb-4">
+            <div className="flex items-center gap-2.5 w-max">
+              {chips.map((chip) => {
+                const active = activeChip === chip.id;
+                const promoClass = chip.isPromo
+                  ? active
+                    ? 'bg-[#2D3142] text-white border-[#2D3142]'
+                    : 'bg-[#EAF4E4] text-[#254F3A] border-[#A8C686]/50 hover:bg-[#A8C686]/30'
+                  : active
+                  ? 'bg-[#2D3142] text-white border-[#2D3142] shadow-xs'
+                  : 'bg-white text-[#2D3142] border-[#EDEAE4] hover:border-[#FF6B5B]/50 hover:text-[#FF6B5B]';
 
-              <button
-                onClick={() => setActiveCategoryChip('feminino')}
-                className={`flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-semibold shadow-xs active:scale-95 transition-all ${
-                  activeCategoryChip === 'feminino'
-                    ? 'bg-[#171b2b] text-white'
-                    : 'bg-white text-[#171b2b] border border-[#EAE6DF]'
-                }`}
-              >
-                <span>Feminino</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveCategoryChip('infantil');
-                  setCurrentTab('categorias');
-                }}
-                className={`flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-semibold shadow-xs active:scale-95 transition-all ${
-                  activeCategoryChip === 'infantil'
-                    ? 'bg-[#171b2b] text-white'
-                    : 'bg-white text-[#171b2b] border border-[#EAE6DF]'
-                }`}
-              >
-                <span>Infantil</span>
-              </button>
-
-              <button
-                onClick={() => setActiveCategoryChip('promocoes')}
-                className="flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#bfedd1] text-[#254f3a] text-xs font-bold shadow-xs active:scale-95 transition-all"
-              >
-                <Flame size={15} className="text-[#ff6b57] fill-[#ff6b57]" />
-                <span>Promoções</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveCategoryChip('combos');
-                  setCurrentTab('categorias');
-                }}
-                className="flex items-center gap-1.5 py-2 px-4 rounded-full bg-white text-[#171b2b] border border-[#EAE6DF] text-xs font-semibold shadow-xs active:scale-95 transition-all"
-              >
-                <Layers size={14} className="text-gray-500" />
-                <span>Combos</span>
-              </button>
-
-              <button
-                onClick={() => setActiveCategoryChip('acessorios')}
-                className="flex items-center gap-1.5 py-2 px-4 rounded-full bg-white text-[#171b2b] border border-[#EAE6DF] text-xs font-semibold shadow-xs active:scale-95 transition-all"
-              >
-                <span>Acessórios</span>
-              </button>
+                return (
+                  <button
+                    key={chip.id}
+                    onClick={() => setActiveChip(chip.id)}
+                    className={`inline-flex items-center gap-1.5 py-2 px-4 rounded-full text-xs font-bold transition-all border ${promoClass}`}
+                  >
+                    {chip.isPromo && <Flame size={13} className={active ? 'text-[#F4A26B]' : 'text-[#254F3A]'} />}
+                    <span>{chip.label}</span>
+                    {chip.badge && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#FF6B5B] text-white text-[9px] font-extrabold leading-none">
+                        {chip.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </section>
 
-          {/* Se estiver carregando: Skeletons */}
-          {isLoadingProducts ? (
-            <section className="mt-6 flex flex-col gap-4 w-full">
-              <div className="flex items-center justify-between">
-                <div className="h-6 w-48 bg-stone-200 rounded animate-pulse"></div>
-                <div className="h-4 w-32 bg-stone-200 rounded animate-pulse"></div>
+          {/* HERO — largura total, rounded-3xl, FOTO real + gradiente escuro só embaixo + CTA coral */}
+          <section className="relative w-full rounded-3xl overflow-hidden shadow-md mb-8 aspect-[16/10] sm:aspect-[21/9] lg:aspect-[24/8] min-h-[280px] max-h-[460px] bg-[#2D3142]">
+            <img
+              src={activeSlide.image}
+              alt={activeSlide.title}
+              className="w-full h-full object-cover object-center transition-all duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/90 via-[#2D3142]/35 to-transparent" />
+
+            <div className="absolute inset-0 p-5 sm:p-8 lg:p-12 flex flex-col justify-end text-white">
+              <div className="max-w-2xl space-y-2.5 sm:space-y-3">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FF6B5B] text-white text-[11px] sm:text-xs font-extrabold shadow-sm w-fit">
+                  <Sparkles size={13} />
+                  {activeSlide.pill}
+                </span>
+
+                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] drop-shadow-xs">
+                  {activeSlide.title}
+                </h1>
+
+                <p className="text-xs sm:text-base text-white/90 max-w-lg font-medium leading-relaxed">
+                  {activeSlide.subtitle}
+                </p>
+
+                <div className="pt-1 flex items-center justify-between gap-4">
+                  <button
+                    onClick={() => {
+                      setSearchQuery(activeSlide.targetQuery);
+                      setCurrentTab('categorias');
+                    }}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-[#FF6B5B]/30 transition-all active:scale-95"
+                  >
+                    <span>{activeSlide.ctaLabel}</span>
+                    <ArrowRight size={16} />
+                  </button>
+
+                  {/* Dots de carrossel */}
+                  <div className="flex items-center gap-1.5">
+                    {HERO_SLIDES.map((s, idx) => (
+                      <button
+                        key={s.title}
+                        type="button"
+                        aria-label={`Slide ${idx + 1}`}
+                        onClick={() => setHeroIndex(idx)}
+                        className={`h-2 rounded-full transition-all ${
+                          heroIndex === idx
+                            ? 'w-6 bg-[#FF6B5B]'
+                            : 'w-2 bg-white/70 hover:bg-white'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
+            </div>
+          </section>
+
+          {isLoadingProducts && allProducts.length === 0 ? (
+            <section className="flex flex-col gap-5 w-full mb-10">
+              <div className="h-7 w-56 rounded-full bg-[#EDEAE4] animate-pulse" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
                 {[...Array(6)].map((_, i) => (
                   <div
                     key={i}
-                    className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-xs border border-[#EAE6DF] animate-pulse"
+                    className="flex flex-col bg-white rounded-2xl border border-[#EDEAE4] overflow-hidden animate-pulse"
                   >
-                    <div className="w-full aspect-[3/4] bg-stone-200"></div>
+                    <div className="w-full aspect-[3/4] bg-[#F5F3EF]" />
                     <div className="p-3 flex flex-col gap-2">
-                      <div className="h-3 w-16 bg-stone-200 rounded"></div>
-                      <div className="h-4 w-3/4 bg-stone-200 rounded"></div>
-                      <div className="h-5 w-20 bg-stone-200 rounded mt-1"></div>
-                      <div className="h-8 w-full bg-stone-200 rounded-xl mt-2"></div>
+                      <div className="h-3.5 w-3/4 rounded-full bg-[#EDEAE4]" />
+                      <div className="h-5 w-20 rounded-full bg-[#FFF1EE] mt-1" />
                     </div>
                   </div>
                 ))}
               </div>
             </section>
           ) : allProducts.length === 0 ? (
-            /* EmptyState oficial quando a API retorna [] (0 produtos no banco) */
-            <section className="mt-6 py-16 px-6 bg-white rounded-3xl border border-[#EAE6DF] shadow-xs flex flex-col items-center justify-center text-center max-w-2xl mx-auto w-full">
-              <div className="w-16 h-16 rounded-2xl bg-[#FFF0ED] text-[#FF6B57] flex items-center justify-center mb-4 shadow-2xs">
-                <PackageOpen size={32} />
+            <section className="py-16 px-6 rounded-3xl border border-[#EDEAE4] bg-white shadow-xs flex flex-col items-center justify-center text-center w-full mb-10">
+              <div className="w-14 h-14 rounded-full bg-[#FFF1EE] flex items-center justify-center mb-4">
+                <PackageOpen size={28} className="text-[#FF6B5B]" />
               </div>
-              <span className="px-3 py-1 rounded-full bg-[#bfedd1] text-[#254f3a] text-[11px] font-extrabold uppercase tracking-wider mb-2">
-                Em Breve
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-[#171b2b] tracking-tight">
-                Nenhum produto cadastrado no momento
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-500 max-w-md mt-2 leading-relaxed">
-                Nosso catálogo está sendo preparado com as novas peças oficiais da coleção{' '}
-                <strong>SAGAS.MODA</strong>. Assim que os produtos forem publicados no ERP, eles
-                aparecerão automaticamente aqui.
+              <h2 className="text-2xl font-extrabold text-[#2D3142]">Catálogo em preparação</h2>
+              <p className="text-sm text-[#6B7280] max-w-md mt-2 leading-relaxed">
+                As novas peças da coleção SAGAS serão publicadas em breve. Atualize para verificar
+                o estoque mais recente.
               </p>
               <button
                 onClick={() => fetchProductsFromERP()}
-                className="mt-6 px-6 py-3 rounded-full bg-[#171b2b] hover:bg-black text-white text-xs font-bold flex items-center gap-2 shadow-md active:scale-95 transition"
+                className="mt-6 px-6 py-2.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition"
               >
                 <RefreshCw size={14} />
-                <span>Atualizar Catálogo</span>
+                <span>Atualizar catálogo</span>
               </button>
             </section>
           ) : (
             <>
-              {/* Seção Ofertas Relâmpago (apenas se houver itens reais elegíveis) */}
-              {flashSaleItems.length > 0 && (
-                <section className="mt-4 py-3 bg-white shadow-xs rounded-2xl border border-[#EAE6DF]/70 flex flex-col gap-3 w-full">
-                  <div className="px-3 sm:px-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base sm:text-lg font-black text-[#171b2b]">
-                        Destaques & Combos
-                      </span>
-                      <span className="text-amber-500">⚡</span>
+              {/* OFERTAS RELÂMPAGO — ⚡ + countdown escuro (hh:mm) e laranja/coral (ss) + grid 2/3/4/5/6 */}
+              {flashSaleItems.length > 0 && activeChip === 'todos' && (
+                <section className="mb-10 flex flex-col gap-4 w-full">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-[#2D3142] flex items-center gap-1.5">
+                        <span>Ofertas Relâmpago</span>
+                        <Zap size={20} className="text-[#F4A26B] fill-[#F4A26B]" />
+                      </h2>
+
+                      <div className="flex items-center gap-1 text-xs font-mono font-extrabold">
+                        <span className="px-2 py-1 rounded-lg bg-[#2D3142] text-white shadow-xs">
+                          {countdown.hh}
+                        </span>
+                        <span className="text-[#2D3142]">:</span>
+                        <span className="px-2 py-1 rounded-lg bg-[#2D3142] text-white shadow-xs">
+                          {countdown.mm}
+                        </span>
+                        <span className="text-[#2D3142]">:</span>
+                        <span className="px-2 py-1 rounded-lg bg-[#FF6B5B] text-white shadow-xs">
+                          {countdown.ss}
+                        </span>
+                      </div>
                     </div>
+
                     <button
-                      onClick={() => setCurrentTab('categorias')}
-                      className="text-xs font-bold text-[#ff6b57] flex items-center gap-0.5 hover:underline"
+                      onClick={() => {
+                        setSearchQuery('Promoção');
+                        setCurrentTab('categorias');
+                      }}
+                      className="text-xs sm:text-sm font-extrabold text-[#FF6B5B] hover:text-[#E4602C] inline-flex items-center gap-1 transition"
                     >
-                      <span>Ver todos</span>
-                      <ChevronRight size={14} />
+                      <span>Ver todas</span>
+                      <ArrowRight size={14} />
                     </button>
                   </div>
 
-                  <div className="w-full overflow-x-auto no-scrollbar">
-                    <div className="flex items-stretch gap-3 px-3 sm:px-4 w-max pb-1">
-                      {flashSaleItems.map((item) => {
-                        const itemImg =
-                          item.coverImageUrl ||
-                          (item.images && item.images.length > 0 ? item.images[0] : '');
-                        const itemName = item.title || item.name;
-                        const isOutOfStock = (item.stock ?? 1) <= 0;
-
-                        return (
-                          <article
-                            key={item.id}
-                            onClick={() => openProductDetail(item)}
-                            className="w-36 sm:w-44 flex flex-col bg-[#FAF9F6] rounded-2xl overflow-hidden shadow-xs cursor-pointer border border-[#EAE6DF] hover:shadow-md transition-all active:scale-98"
-                          >
-                            <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden flex items-center justify-center">
-                              {itemImg ? (
-                                <img
-                                  src={itemImg}
-                                  alt={itemName}
-                                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                                />
-                              ) : (
-                                <ShoppingBag size={28} className="text-gray-300" />
-                              )}
-                              <div className="absolute top-2 left-2 flex flex-col gap-1 items-start">
-                                {isOutOfStock ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold shadow-xs">
-                                    Esgotado
-                                  </span>
-                                ) : item.badge ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-[#ff6b57] text-white text-[10px] font-extrabold shadow-xs">
-                                    {item.badge}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="p-2.5 flex flex-col flex-1 justify-between gap-1">
-                              <h3 className="text-xs text-[#171b2b] line-clamp-1 font-semibold">
-                                {itemName}
-                              </h3>
-                              <div className="flex flex-col">
-                                {item.originalPrice && (
-                                  <span className="text-[10px] text-gray-400 line-through">
-                                    R$ {item.originalPrice.toFixed(2).replace('.', ',')}
-                                  </span>
-                                )}
-                                <span className="text-sm font-black text-[#ff6b57]">
-                                  R$ {item.price.toFixed(2).replace('.', ',')}
-                                </span>
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
+                    {flashSaleItems.map((item) => (
+                      <ProductCard
+                        key={item.id}
+                        product={item}
+                        flashProgressPct={75}
+                      />
+                    ))}
                   </div>
                 </section>
               )}
 
-              {/* Grade Principal de Produtos Sincronizados do ERP */}
-              <section className="mt-8 flex flex-col gap-4 w-full">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-lg sm:text-xl font-black text-[#171b2b]">
-                      Catálogo Oficial
+              {/* TILES DE CATEGORIA — 2 cards grandes com foto + overlay escuro */}
+              {activeChip === 'todos' && (
+                <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-10 w-full">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('Feminino');
+                      setCurrentTab('categorias');
+                    }}
+                    className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[16/8] text-left group shadow-sm hover:shadow-md transition-all"
+                  >
+                    <img
+                      src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80"
+                      alt="Moda Feminina"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/85 via-[#2D3142]/25 to-transparent" />
+                    <div className="absolute inset-0 p-6 flex flex-col justify-end text-white">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#F4A26B]">
+                        Novos Looks
+                      </span>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
+                        Moda Feminina
+                      </h3>
+                      <span className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#2D3142] group-hover:bg-[#FF6B5B] group-hover:text-white text-xs font-extrabold w-fit transition-colors shadow-xs">
+                        <span>Ver Looks</span>
+                        <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('Infantil');
+                      setCurrentTab('categorias');
+                    }}
+                    className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[16/8] text-left group shadow-sm hover:shadow-md transition-all"
+                  >
+                    <img
+                      src="https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=1200&q=80"
+                      alt="Moda Infantil"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#2D3142]/85 via-[#2D3142]/25 to-transparent" />
+                    <div className="absolute inset-0 p-6 flex flex-col justify-end text-white">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#A8C686]">
+                        Tamanhos 2 ao 16
+                      </span>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
+                        Moda Infantil
+                      </h3>
+                      <span className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#2D3142] group-hover:bg-[#FF6B5B] group-hover:text-white text-xs font-extrabold w-fit transition-colors shadow-xs">
+                        <span>Explorar</span>
+                        <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </button>
+                </section>
+              )}
+
+              {/* MAIS VENDIDOS / CATÁLOGO — grid 2/3/4/5/6 */}
+              <section className="flex flex-col gap-5 w-full mb-10">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#2D3142]">
+                      {activeChip === 'todos'
+                        ? 'Mais Vendidos'
+                        : chips.find((c) => c.id === activeChip)?.label || 'Catálogo'}
                     </h2>
-                    <Sparkles size={18} className="text-[#ff6b57]" />
+                    <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5 font-medium">
+                      {filteredCatalog.length}{' '}
+                      {filteredCatalog.length === 1 ? 'peça disponível' : 'peças disponíveis'}
+                    </p>
                   </div>
-                  <span className="text-xs text-gray-500 font-medium">
-                    {bestSellers.length} {bestSellers.length === 1 ? 'produto' : 'produtos'}
-                  </span>
+                  <button
+                    onClick={() => fetchProductsFromERP()}
+                    className="text-xs font-bold text-[#6B7280] hover:text-[#FF6B5B] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#EDEAE4] transition"
+                  >
+                    <RefreshCw size={13} className={isLoadingProducts ? 'animate-spin' : ''} />
+                    <span>Atualizar</span>
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
-                  {bestSellers.map((product) => {
-                    const favorited = isFavorite(product.id);
-                    const pImg =
-                      product.coverImageUrl ||
-                      (product.images && product.images.length > 0 ? product.images[0] : '');
-                    const pName = product.title || product.name;
-                    const isOutOfStock = (product.stock ?? 1) <= 0;
-
-                    return (
-                      <article
+                {filteredCatalog.length === 0 ? (
+                  <div className="py-12 text-center rounded-3xl border border-[#EDEAE4] bg-white shadow-xs">
+                    <p className="text-lg font-extrabold text-[#2D3142]">
+                      Nenhuma peça nesta categoria
+                    </p>
+                    <button
+                      onClick={() => setActiveChip('todos')}
+                      className="mt-3 px-5 py-2 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-bold transition"
+                    >
+                      Ver todo o catálogo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
+                    {filteredCatalog.map((product) => (
+                      <ProductCard
                         key={product.id}
-                        onClick={() => openProductDetail(product)}
-                        className="cursor-pointer flex flex-col bg-white rounded-2xl overflow-hidden shadow-xs border border-[#EAE6DF] hover:shadow-md transition-all relative group"
-                      >
-                        <div className="relative w-full aspect-[3/4] bg-gray-100 overflow-hidden flex items-center justify-center">
-                          {pImg ? (
-                            <img
-                              src={pImg}
-                              alt={pName}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                          ) : (
-                            <ShoppingBag size={32} className="text-gray-300" />
-                          )}
-                          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
-                            {isOutOfStock ? (
-                              <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold shadow-xs">
-                                Esgotado
-                              </span>
-                            ) : product.badge ? (
-                              <span className="px-2 py-0.5 rounded-full bg-[#ff6b57] text-white text-[10px] font-bold shadow-xs">
-                                {product.badge}
-                              </span>
-                            ) : null}
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFavorite(product.id);
-                            }}
-                            className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs active:scale-90 transition-transform ${
-                              favorited ? 'text-[#ff6b57]' : 'text-gray-600 hover:text-black'
-                            }`}
-                            aria-label="Favoritar Produto"
-                          >
-                            <Heart size={16} className={favorited ? 'fill-[#ff6b57]' : ''} />
-                          </button>
-                        </div>
-
-                        <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-                          <div>
-                            <h3 className="text-xs font-semibold text-[#171b2b] line-clamp-2 leading-snug">
-                              {pName}
-                            </h3>
-                            <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-500">
-                              <Star size={13} className="text-amber-500 fill-amber-500" />
-                              <span className="font-bold text-[#171b2b]">{product.rating}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col pt-1">
-                            {product.originalPrice && (
-                              <span className="text-[11px] text-gray-400 line-through">
-                                R$ {product.originalPrice.toFixed(2).replace('.', ',')}
-                              </span>
-                            )}
-                            <span className="text-base font-black text-[#171b2b] leading-none mt-0.5">
-                              R$ {product.price.toFixed(2).replace('.', ',')}
-                            </span>
-                            <span className="text-[10px] text-gray-500 mt-1">
-                              3x de{' '}
-                              <strong className="text-[#171b2b]">
-                                R$ {(product.price / 3).toFixed(2).replace('.', ',')}
-                              </strong>{' '}
-                              s/ juros
-                            </span>
-
-                            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                              {isOutOfStock ? (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-bold">
-                                  Sem estoque
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#bfedd1] text-[#254f3a] text-[9px] font-bold">
-                                  {product.secondaryBadge || 'Em estoque'}
-                                </span>
-                              )}
-                              {product.variations && product.variations.length > 0 && (
-                                <span className="text-[9px] text-stone-500 font-medium">
-                                  {product.variations.length}{' '}
-                                  {product.variations.length === 1 ? 'variação' : 'variações'}
-                                </span>
-                              )}
-                            </div>
-
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (isOutOfStock) return;
-                                addToCart(
-                                  product,
-                                  product.colors[0]?.name || 'Padrão',
-                                  product.sizes[0] || 'M'
-                                );
-                              }}
-                              disabled={isOutOfStock}
-                              className={`mt-2.5 w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition shadow-xs ${
-                                isOutOfStock
-                                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                  : 'bg-[#ff6b57] hover:bg-[#e05340] text-white active:scale-95'
-                              }`}
-                            >
-                              <ShoppingBag size={13} />
-                              <span>{isOutOfStock ? 'Esgotado' : 'Adicionar à Sacola'}</span>
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
+                        product={product}
+                        highlightBadge={activeChip === 'todos' ? 'Mais Vendido' : undefined}
+                      />
+                    ))}
+                  </div>
+                )}
               </section>
             </>
           )}
+
+          {/* BARRA DE CONFIANÇA — 4 itens com ícones coral/verde */}
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-[#EAF4E4] text-[#254F3A] flex items-center justify-center shrink-0">
+                <Truck size={19} />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#2D3142]">Frete grátis</p>
+                <p className="text-[11px] text-[#6B7280]">Acima de R$ 149</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-[#FFF1EE] text-[#FF6B5B] flex items-center justify-center shrink-0">
+                <RotateCcw size={19} />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#2D3142]">Troca em 30 dias</p>
+                <p className="text-[11px] text-[#6B7280]">Primeira troca grátis</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-[#FFF1EE] text-[#E4602C] flex items-center justify-center shrink-0">
+                <CreditCard size={19} />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#2D3142]">6x sem juros</p>
+                <p className="text-[11px] text-[#6B7280]">Ou 5% OFF no PIX</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#EDEAE4] shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-[#EAF4E4] text-[#254F3A] flex items-center justify-center shrink-0">
+                <ShieldCheck size={19} />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold text-[#2D3142]">Compra segura</p>
+                <p className="text-[11px] text-[#6B7280]">Proteção SSL 100%</p>
+              </div>
+            </div>
+          </section>
         </>
       )}
     </div>

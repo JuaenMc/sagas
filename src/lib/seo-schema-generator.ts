@@ -74,10 +74,10 @@ export function generateProductJsonLd(product: Product) {
     '@type': 'Product',
     '@id': `https://sagas.moda/?product=${encodeURIComponent(product.id)}#product`,
     name: product.name,
-    sku: product.sku || `SAG-${product.id}`,
+    sku: product.sku || (product as any).masterSku || `SAG-${product.id}`,
     productID: product.id,
     description: `${product.name} da marca SAGAS.MODA (${product.category}). Confeccionado em ${semantic.material}, ${semantic.fit}, indicado para ${semantic.occasion.join(', ')} na estação ${semantic.season}. Tamanhos padrão brasileiro (${semantic.sizeSystem}): ${availableSizes}. ${product.description || ''}`.trim(),
-    image: product.images && product.images.length > 0 ? product.images : [product.image],
+    image: product.images && product.images.length > 0 ? product.images : [],
     category: product.category,
     material: semantic.material,
     pattern: semantic.fit,
@@ -128,7 +128,7 @@ export function generateProductJsonLd(product: Product) {
         '@type': 'PropertyValue',
         name: 'agenticCommerceApiEndpoint',
         value: `https://erpsagas.onrender.com/api/v2/agent/inventory/${encodeURIComponent(
-          product.sku || product.id
+          product.sku || (product as any).masterSku || product.id
         )}`,
       },
     ],
@@ -255,7 +255,7 @@ export function generateStoreAndFaqJsonLd() {
             name: 'Qual é a política de troca, devolução e prazo de entrega da SAGAS.MODA?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Oferecemos 30 dias para troca ou devolução com a primeira troca 100% gratuita via logística reversa Correios. Os pedidos são expedidos do Centro de Distribuição em São Paulo (SP) em até 24 horas úteis, com frete grátis acima de R$ 199 e 10% de desconto no PIX.',
+              text: 'Oferecemos 30 dias para troca ou devolução com a primeira troca 100% gratuita via logística reversa Correios. Os pedidos são expedidos do Centro de Distribuição em São Paulo (SP) em até 24 horas úteis, com frete grátis acima de R$ 199 e 5% de desconto no PIX.',
             },
           },
         ],

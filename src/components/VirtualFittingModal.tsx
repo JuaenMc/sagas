@@ -34,28 +34,28 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-gray-100">
+      <div className="bg-sagas-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col border border-sagas-borderSoft">
         {/* Header */}
-        <div className="bg-[#FAF9F6] p-4 border-b border-gray-200 flex items-center justify-between">
+        <div className="bg-sagas-linen p-4 border-b border-sagas-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#ff6b57]/15 flex items-center justify-center text-[#ff6b57]">
+            <div className="w-8 h-8 rounded-full bg-sagas-terracotta/15 flex items-center justify-center text-sagas-terracotta">
               <Sparkles size={18} />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-[#171b2b]">Ver no Corpinho (Provador Virtual)</h3>
-              <p className="text-[11px] text-gray-500">Simulador de caimento para {product.name}</p>
+              <h3 className="font-semibold text-sm text-sagas-ink">Ver no Corpinho (Provador Virtual)</h3>
+              <p className="text-[11px] text-sagas-stone">Simulador de caimento para {product.name}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors"
+            className="w-8 h-8 rounded-full hover:bg-sagas-borderSoft flex items-center justify-center text-sagas-stone transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Visual Simulated Model */}
-        <div className="relative bg-gradient-to-b from-[#FFF2EE] to-[#FAF9F6] p-6 flex flex-col items-center justify-center text-center">
+        <div className="relative bg-gradient-to-b from-[#FFF2EE] to-[#FAF8F5] p-6 flex flex-col items-center justify-center text-center">
           <div className="relative w-48 aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border-2 border-white">
             <img
               src={product.images[0]}
@@ -72,9 +72,9 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
             </div>
           </div>
 
-          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-white rounded-full shadow-xs text-xs font-semibold text-[#171b2b] border border-gray-100">
+          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-sagas-white rounded-full shadow-soft text-xs font-semibold text-sagas-ink border border-sagas-borderSoft">
             <span>Tamanho Recomendado:</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#ff6b57] text-white font-extrabold">
+            <span className="px-2 py-0.5 rounded-full bg-sagas-terracotta text-white font-semibold">
               {recommendation.size}
             </span>
           </div>
@@ -83,9 +83,9 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
         {/* Interactive Controls */}
         <div className="p-4 sm:p-5 space-y-4">
           <div>
-            <div className="flex justify-between text-xs font-bold text-gray-700 mb-1.5">
+            <div className="flex justify-between text-xs font-bold text-sagas-ink mb-1.5">
               <span>Altura da Criança:</span>
-              <span className="text-[#ff6b57] font-extrabold">{childHeight} cm</span>
+              <span className="text-sagas-terracotta font-semibold">{childHeight} cm</span>
             </div>
             <input
               type="range"
@@ -93,9 +93,9 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
               max="140"
               value={childHeight}
               onChange={(e) => setChildHeight(Number(e.target.value))}
-              className="w-full accent-[#ff6b57] cursor-pointer"
+              className="w-full accent-[#C85A3F] cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+            <div className="flex justify-between text-[10px] text-sagas-stone mt-1">
               <span>85 cm (2 anos)</span>
               <span>110 cm (5 anos)</span>
               <span>140 cm (10 anos)</span>
@@ -103,7 +103,7 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
           </div>
 
           <div>
-            <span className="block text-xs font-bold text-gray-700 mb-1.5">Idade Aproximada:</span>
+            <span className="block text-xs font-bold text-sagas-ink mb-1.5">Idade Aproximada:</span>
             <div className="grid grid-cols-4 gap-2">
               {['2-3 anos', '4-5 anos', '6-7 anos', '8-10 anos'].map((age) => (
                 <button
@@ -111,8 +111,8 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
                   onClick={() => setChildAge(age)}
                   className={`py-1.5 px-1 rounded-xl text-[11px] font-bold border transition-all ${
                     childAge === age
-                      ? 'bg-[#171b2b] text-white border-[#171b2b]'
-                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                      ? 'bg-sagas-ink text-white border-[#1A1918]'
+                      : 'bg-sagas-linen text-sagas-ink border-sagas-border hover:bg-sagas-image'
                   }`}
                 >
                   {age}
@@ -130,10 +130,10 @@ export const VirtualFittingModal: React.FC<VirtualFittingModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-200 bg-gray-50 flex gap-2">
+        <div className="p-4 border-t border-sagas-border bg-sagas-linen flex gap-2">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-full bg-[#ff6b57] text-white text-xs font-bold hover:bg-[#ff5745] transition-colors"
+            className="flex-1 py-2.5 rounded-full bg-sagas-terracotta text-white text-xs font-bold hover:bg-sagas-terracottaHover transition-colors"
           >
             Escolher Tamanho {recommendation.size}
           </button>

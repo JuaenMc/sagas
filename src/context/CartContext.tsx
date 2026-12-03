@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useRef } from 'react';
 import { Product, CartItem, PaymentMethod, ScreenTab, SubScreen, UserProfile, SavedCardItem, DeliveryAddress, StoreSettings } from '../types';
+import type { ShippingOption, ShippingCalculationResponse } from '../types/erp';
 import { INITIAL_CART_ITEMS, PRODUCTS } from '../data/products';
 import { auth, googleProvider, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
@@ -27,6 +28,9 @@ interface CartContextType {
   subtotal: number;
   totalDiscount: number;
   shipping: number;
+  shippingOptions: ShippingOption[];
+  selectedShippingOption: ShippingOption | null;
+  setSelectedShippingOption: (option: ShippingOption | null) => void;
   total: number;
   pixTotal: number;
 
@@ -76,7 +80,12 @@ interface CartContextType {
   currentOrderId: string | null;
   currentOrderNumber: string | null;
   createCheckoutOrder: (paymentMethod?: 'PIX' | 'CREDIT_CARD' | 'BOLETO') => Promise<any>;
-  confirmOrderPayment: (paymentData?: { externalPaymentId?: string; paidAt?: string }) => Promise<boolean>;
+  confirmOrderPayment: (paymentData?: {
+    externalPaymentId?: string;
+    paidAt?: string;
+    orderId?: string;
+    orderNumber?: string;
+  }) => Promise<boolean>;
 
   // Authentication & User Data
   currentUser: UserProfile | null;
@@ -118,71 +127,36 @@ interface CartContextType {
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'Sagas Brasil Moda',
-  whatsappNumber: '5511998765432',
-  pixKey: 'juaen.mc@gmail.com',
+  whatsappNumber: '',
+  pixKey: '',
   pixKeyType: 'email',
   bankName: 'Mercado Pago (MEI)',
-  merchantName: 'JUAN JOSE MANCILLA CALLEJAS',
+  merchantName: 'SAGAS Moda',
   merchantCity: 'São Paulo',
   mercadoPagoPublicKey: '',
-  mercadoPagoAccessToken: '',
   gatewayMode: 'pix_chave'
 };
 
-const DEFAULT_PROFILE: UserProfile = {
-  uid: 'guest-mariana',
-  displayName: 'Mariana Siqueira',
-  email: 'mariana.siqueira@email.com',
-  photoURL: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCtBSCQ0jeRxwpJK2D3r5onszcle4HSKoBa8fk7z3GRmjCbiZSHqDJ1Ayhy3xQNJNrtlKkP8CjMx2NvtmxhtB284p3W0XG4deqP8Tfx13PPFr1DyEt4OtGCeZ0FV1X4RC7OntpZNbMMqZbJ41G1XZj0yxUgLToawzdNbVjqxN-sm1cVWlOo6u-R60m7KsndBo0JZ5hDRY8Dni-HNH8OEni0u1Y5oEjiZjJsDQd1rySGuVNR9hFmf3ho8g',
-  isVip: true,
-  cashback: 45.00,
-  activeOrdersCount: 4,
-  couponsCount: 2
-};
-
-const DEFAULT_SAVED_CARDS: SavedCardItem[] = [
-  {
-    id: 'card-default-1',
-    brand: 'MASTERCARD',
-    last4: '4242',
-    holder: 'MARIANA SIQUEIRA',
-    expiry: '08/29',
-    isDefault: true
+export function getStoredGuestId(): string | null {
+  try {
+    return localStorage.getItem('sagas_guest_id');
+  } catch {
+    return null;
   }
-];
+}
 
-const DEFAULT_ADDRESSES: DeliveryAddress[] = [
-  {
-    id: 'addr-default-1',
-    userId: 'guest-mariana',
-    label: 'Casa',
-    recipientName: 'Mariana Siqueira',
-    cep: '01310-200',
-    street: 'Avenida Paulista',
-    number: '1578',
-    complement: 'Apto 82',
-    neighborhood: 'Bela Vista',
-    city: 'São Paulo',
-    state: 'SP',
-    isDefault: true,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'addr-default-2',
-    userId: 'guest-mariana',
-    label: 'Trabalho',
-    recipientName: 'Mariana Siqueira',
-    cep: '04543-011',
-    street: 'Avenida Presidente Juscelino Kubitschek',
-    number: '1455',
-    complement: '4º Andar - Torre Sul',
-    neighborhood: 'Itaim Bibi',
-    city: 'São Paulo',
-    state: 'SP',
-    isDefault: false,
-    createdAt: new Date().toISOString()
+export function getOrCreateGuestId(): string {
+  const storedId = getStoredGuestId();
+  if (storedId) return storedId;
+
+  const guestId = `guest-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+  try {
+    localStorage.setItem('sagas_guest_id', guestId);
+  } catch {
+    // Continue with the per-session identifier when storage is unavailable.
   }
-];
+  return guestId;
+}
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -204,6 +178,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [couponDiscountAmount, setCouponDiscountAmount] = useState<number>(0);
   const [shippingCost, setShippingCost] = useState<number>(0);
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+  const [selectedShippingOption, setSelectedShippingOption] = useState<ShippingOption | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod>('pix');
   const [currentTab, setCurrentTab] = useState<ScreenTab>('home');
   const [subScreen, setSubScreen] = useState<SubScreen>('none');
@@ -216,6 +192,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [currentOrderNumber, setCurrentOrderNumber] = useState<string | null>(null);
   const [currentExternalId, setCurrentExternalId] = useState<string | null>(null);
+  const currentOrderIdRef = useRef<string | null>(null);
+  const currentOrderNumberRef = useRef<string | null>(null);
+  const checkoutCartSignatureRef = useRef<string | null>(null);
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
 
   // Authentication State (sem dados mockados, com sessão persistente via localStorage e JWT)
   const [firebaseAuthUser, setFirebaseAuthUser] = useState<User | null>(null);
@@ -227,6 +208,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
   const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [backendAuthReady, setBackendAuthReady] = useState(false);
   const [savedCards, setSavedCards] = useState<SavedCardItem[]>(() => {
     try {
       const saved = localStorage.getItem('sagas_saved_cards');
@@ -285,52 +267,61 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseAuthUser(user);
-      if (user) {
-        // Authenticated with Google / Firebase
-        const userProfile: UserProfile = {
-          uid: user.uid,
-          displayName: user.displayName || 'Cliente SAGAS',
-          email: user.email || '',
-          photoURL: user.photoURL || undefined,
-          isVip: true,
-          cashback: 45.0,
-          activeOrdersCount: 0,
-          couponsCount: 2
-        };
-        setCurrentUser(userProfile);
-        try {
+      setBackendAuthReady(false);
+      try {
+        if (user) {
+          const firebaseIdToken = await user.getIdToken();
+          const authResult = await apiClient.loginUser({
+            email: user.email || '',
+            firebaseIdToken,
+            name: user.displayName || 'Cliente SAGAS',
+          });
+          if (cartRef.current.length > 0) {
+            await apiClient.syncCartItems(cartRef.current);
+          }
+          const userProfile: UserProfile = {
+            uid: user.uid,
+            displayName: user.displayName || 'Cliente SAGAS',
+            email: user.email || '',
+            photoURL: user.photoURL || undefined,
+            isVip: false,
+            cashback: 0,
+            activeOrdersCount: 0,
+            couponsCount: 0,
+            role: authResult?.user?.role || 'CUSTOMER'
+          };
+          setCurrentUser(userProfile);
           localStorage.setItem('sagas_user', JSON.stringify(userProfile));
-        } catch {}
-      } else {
-        // Verify if we have a valid JWT session in localStorage
-        const storedToken = localStorage.getItem('sagas_auth_token');
-        if (storedToken) {
-          apiClient.getMe()
-            .then(profile => {
-              if (profile && profile.user) {
-                const u = profile.user;
-                const p: UserProfile = {
-                  uid: u.id,
-                  displayName: u.name,
-                  email: u.email,
-                  isVip: true,
-                  cashback: 45.0,
-                  activeOrdersCount: 0,
-                  couponsCount: 2
-                };
-                setCurrentUser(p);
-                localStorage.setItem('sagas_user', JSON.stringify(p));
-              }
-            })
-            .catch(() => {
-              // expired or invalid
-              localStorage.removeItem('sagas_auth_token');
-              localStorage.removeItem('sagas_user');
-              setCurrentUser(null);
-            });
+        } else {
+          const storedToken = localStorage.getItem('sagas_auth_token');
+          const profile = storedToken ? await apiClient.getMe() : null;
+          if (profile) {
+            const userProfile: UserProfile = {
+              uid: profile.id,
+              displayName: profile.name,
+              email: profile.email,
+              photoURL: profile.photoURL || null,
+              isVip: false,
+              cashback: 0,
+              activeOrdersCount: 0,
+              couponsCount: 0,
+              role: profile.role || 'CUSTOMER'
+            };
+            setCurrentUser(userProfile);
+            localStorage.setItem('sagas_user', JSON.stringify(userProfile));
+          } else {
+            localStorage.removeItem('sagas_auth_token');
+            localStorage.removeItem('sagas_user');
+            setCurrentUser(null);
+          }
         }
+      } catch (error) {
+        console.error('[CartContext] Falha ao sincronizar autenticação:', error);
+        if (user) showToast('Não foi possível sincronizar sua conta. Tente novamente.');
+        setCurrentUser(null);
       }
       setIsAuthLoading(false);
+      setBackendAuthReady(true);
     });
 
     return () => unsubscribe();
@@ -338,21 +329,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Sync cart with database when user is authenticated
   useEffect(() => {
-    if (!currentUser) return;
+    if (!backendAuthReady || !currentUser) return;
     apiClient.getCart()
-      .then(items => {
-        if (items && items.length > 0) {
+      .then(res => {
+        const items = res?.items || [];
+        if (items.length > 0) {
           const mapped: CartItem[] = items.map((it: any) => ({
             id: it.id,
             productId: it.productId,
-            name: it.product?.title || it.product?.name || 'Peça SAGAS',
-            image: it.product?.coverImageUrl || 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80',
-            price: it.product?.price || 49.9,
+            name: it.name || it.title || it.product?.title || it.product?.name || 'Peça SAGAS',
+            image: it.image || it.coverImageUrl || it.product?.coverImageUrl || '',
+            price: Number(it.price || it.product?.price || 49.9),
             quantity: it.quantity,
-            selectedColor: it.variation?.color || 'Padrão',
-            selectedSize: it.variation?.size || 'M',
+            selectedColor: it.color || it.variation?.color || 'Padrão',
+            selectedSize: it.size || it.variation?.size || 'M',
             variationId: it.variationId,
-            variationSku: it.variation?.sku
+            variationSku: it.sku || it.variation?.sku,
+            isComboEligible: Boolean(it.isComboEligible ?? it.product?.isComboEligible),
           }));
           setCart(mapped);
           try {
@@ -365,8 +358,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Carregar favoritos do Neon DB
     apiClient.getFavorites()
       .then(favs => {
-        if (Array.isArray(favs)) {
-          const ids = favs.map((f: any) => f.productId || f.id || f);
+        if (favs && Array.isArray(favs.productIds)) {
+          const ids = favs.productIds.map((f: any) => String(f));
           setFavorites(ids);
           try {
             localStorage.setItem('sagas_favorites', JSON.stringify(ids));
@@ -388,7 +381,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       })
       .catch(err => console.warn('[CartContext] Erro ao carregar endereços do Neon DB:', err));
-  }, [currentUser?.uid]);
+  }, [backendAuthReady, currentUser?.uid]);
 
   // Persist cart to localStorage
   useEffect(() => {
@@ -404,7 +397,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {}
   }, [favorites]);
 
-  // Sincronização do catálogo com o ERP Backend (com fallback offline)
+  // Sincronização do catálogo 100% real com o ERP Backend (PostgreSQL/Neon)
   const fetchProductsFromERP = async () => {
     setIsLoadingProducts(true);
     setProductsError(null);
@@ -419,9 +412,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsSyncedWithErp(false);
       }
     } catch (err: any) {
-      console.warn('[CartContext] Falha ao consultar ERP, usando fallback local:', err?.message);
+      console.warn('[CartContext] Falha ao consultar catálogo no ERP:', err?.message);
       setProducts([]);
-      setProductsError('Servidor ERP temporariamente indisponível. Exibindo catálogo em cache.');
+      setProductsError('Servidor ERP indisponível. Não foi possível carregar o catálogo.');
       setIsSyncedWithErp(false);
     } finally {
       setIsLoadingProducts(false);
@@ -436,15 +429,25 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
+      const firebaseIdToken = await user.getIdToken();
+      const authResult = await apiClient.loginUser({
+        email: user.email || '',
+        firebaseIdToken,
+        name: user.displayName || 'Cliente SAGAS',
+      });
+      if (cart.length > 0) {
+        await apiClient.syncCartItems(cart);
+      }
       const profile: UserProfile = {
         uid: user.uid,
         displayName: user.displayName || 'Cliente SAGAS',
         email: user.email || '',
-        photoURL: user.photoURL || undefined,
-        isVip: true,
-        cashback: 45.0,
+        photoURL: user.photoURL || null,
+        isVip: false,
+        cashback: 0,
         activeOrdersCount: 0,
-        couponsCount: 2
+        couponsCount: 0,
+        role: authResult?.user?.role || 'CUSTOMER'
       };
       setCurrentUser(profile);
       localStorage.setItem('sagas_user', JSON.stringify(profile));
@@ -458,17 +461,22 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithEmail = async (email: string, pass: string) => {
     try {
-      const res = await apiClient.loginUser(email, pass);
+      const res = await apiClient.loginUser({ email, password: pass });
       if (res && res.user) {
+        if (cart.length > 0) {
+          await apiClient.syncCartItems(cart);
+        }
         const u = res.user;
         const profile: UserProfile = {
           uid: u.id,
           displayName: u.name,
           email: u.email,
-          isVip: true,
-          cashback: 45.0,
+          photoURL: u.photoURL || null,
+          isVip: false,
+          cashback: 0,
           activeOrdersCount: 0,
-          couponsCount: 2
+          couponsCount: 0,
+          role: u.role || 'CUSTOMER'
         };
         setCurrentUser(profile);
         localStorage.setItem('sagas_user', JSON.stringify(profile));
@@ -484,17 +492,22 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const registerWithEmail = async (name: string, email: string, pass: string, phone?: string) => {
     try {
-      const res = await apiClient.registerUser(name, email, pass, phone);
+      const res = await apiClient.registerUser({ name, email, password: pass, phone });
       if (res && res.user) {
+        if (cart.length > 0) {
+          await apiClient.syncCartItems(cart);
+        }
         const u = res.user;
         const profile: UserProfile = {
           uid: u.id,
           displayName: u.name,
           email: u.email,
-          isVip: true,
-          cashback: 45.0,
+          photoURL: u.photoURL || null,
+          isVip: false,
+          cashback: 0,
           activeOrdersCount: 0,
-          couponsCount: 2
+          couponsCount: 0,
+          role: u.role || 'CUSTOMER'
         };
         setCurrentUser(profile);
         localStorage.setItem('sagas_user', JSON.stringify(profile));
@@ -510,14 +523,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const calculateShippingForCep = async (cep: string) => {
     try {
-      const itemsCount = cart.reduce((acc, it) => acc + it.quantity, 0);
-      const res = await apiClient.calculateShipping(cep, subtotal, itemsCount);
+      const weightGrams = Math.max(350, cart.reduce((acc, it) => {
+        const product = products.find(p => p.id === it.productId);
+        return acc + (product?.weightGrams || 350) * it.quantity;
+      }, 0));
+      const res = await apiClient.calculateShipping(cep, subtotal, weightGrams) as ShippingCalculationResponse;
       if (res && res.options && res.options.length > 0) {
-        setShippingCost(res.options[0].cost);
+        setShippingOptions(res.options);
+        const currentOption = selectedShippingOption
+          ? res.options.find(option => option.id === selectedShippingOption.id) || res.options[0]
+          : res.options[0];
+        setSelectedShippingOption(currentOption);
+        setShippingCost(Number(currentOption.price || 0));
         return res;
       }
     } catch (err: any) {
       console.warn('[CartContext] Calculate shipping error:', err);
+      showToast(err.message || 'Não foi possível calcular o frete.');
     }
     return null;
   };
@@ -563,13 +585,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const saveAddress = async (addrData: Omit<DeliveryAddress, 'id' | 'createdAt' | 'userId'> & { id?: string }): Promise<DeliveryAddress> => {
-    const addressId = addrData.id || `addr-${Date.now()}`;
-    const uid = firebaseAuthUser?.uid || currentUser?.uid || 'guest-user';
-    const newAddress: DeliveryAddress = {
+    const isNewAddress = !addrData.id;
+    const addressId = addrData.id || `addr-temp-${Date.now()}`;
+    const uid = firebaseAuthUser?.uid || currentUser?.uid || getOrCreateGuestId();
+    let newAddress: DeliveryAddress = {
       id: addressId,
       userId: uid,
       label: addrData.label || 'Casa',
-      recipientName: addrData.recipientName || currentUser?.displayName || 'Mariana Siqueira',
+      recipientName: addrData.recipientName || currentUser?.displayName || 'Cliente SAGAS',
       cep: addrData.cep,
       street: addrData.street,
       number: addrData.number,
@@ -586,9 +609,37 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (newAddress.isDefault) {
         updated = updated.map(a => ({ ...a, isDefault: false }));
       }
-      return [newAddress, ...updated];
+      updated = [newAddress, ...updated];
+      try {
+        localStorage.setItem('sagas_addresses', JSON.stringify(updated));
+      } catch {}
+      return updated;
     });
     setSelectedAddressId(addressId);
+
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('sagas_auth_token')) {
+      try {
+        const addressPayload = isNewAddress
+          ? (({ id: _id, ...address }) => address)(newAddress)
+          : newAddress;
+        const persisted = await apiClient.saveAddress(addressPayload);
+        if (persisted?.id) {
+          const persistedId = String(persisted.id);
+          newAddress = { ...newAddress, id: persistedId };
+          setAddresses(prev => {
+            const updated = prev.map(a => a.id === addressId ? newAddress : a);
+            try {
+              localStorage.setItem('sagas_addresses', JSON.stringify(updated));
+            } catch {}
+            return updated;
+          });
+          setSelectedAddressId(persistedId);
+        }
+      } catch (err: any) {
+        console.warn('[CartContext] Falha ao salvar endereço no ERP:', err);
+        showToast(err.message || 'Endereço salvo localmente, mas não no servidor.');
+      }
+    }
 
     if (firebaseAuthUser) {
       const path = `users/${firebaseAuthUser.uid}/addresses/${addressId}`;
@@ -623,6 +674,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSelectedAddressId(remaining[0]?.id || null);
     }
 
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('sagas_auth_token')) {
+      try {
+        await apiClient.deleteAddress(id);
+      } catch (err: any) {
+        console.warn('[CartContext] Falha ao remover endereço no ERP:', err);
+        showToast(err.message || 'Falha ao remover endereço no servidor.');
+      }
+    }
+
     if (firebaseAuthUser) {
       const path = `users/${firebaseAuthUser.uid}/addresses/${id}`;
       try {
@@ -637,6 +697,17 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setDefaultAddress = async (id: string) => {
     setAddresses(prev => prev.map(a => ({ ...a, isDefault: a.id === id })));
     setSelectedAddressId(id);
+
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('sagas_auth_token')) {
+      const target = addresses.find(a => a.id === id);
+      if (target) {
+        try {
+          await apiClient.saveAddress({ ...target, id, isDefault: true });
+        } catch (err: any) {
+          console.warn('[CartContext] Falha ao definir endereço padrão no ERP:', err);
+        }
+      }
+    }
 
     if (firebaseAuthUser) {
       try {
@@ -680,7 +751,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const seedCatalogToFirestore = async () => {
-    showToast('Sincronizando catálogo com o Firestore...');
+    showToast('Sincronizando catálogo...');
     try {
       let count = 0;
       for (const prod of PRODUCTS) {
@@ -690,7 +761,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
         count++;
       }
-      showToast(`${count} produtos sincronizados no Firestore!`);
+      showToast(`${count} produtos sincronizados!`);
     } catch (err) {
       console.error('Seed catalog error:', err);
       showToast('Erro ao sincronizar catálogo.');
@@ -717,9 +788,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     variationSku?: string,
     variationId?: string
   ) => {
-    // Resolver SKU e ID da variação
+    // Resolver SKU, ID e preço da variação selecionada
     let targetSku = variationSku;
     let targetVarId = variationId;
+    let targetPrice = product.price;
     if (product.variations && product.variations.length > 0) {
       const matched = product.variations.find(
         v => (targetSku && v.sku === targetSku) ||
@@ -729,6 +801,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (matched) {
         if (!targetSku) targetSku = matched.sku;
         if (!targetVarId) targetVarId = matched.id;
+        if (typeof matched.price === 'number' && !Number.isNaN(matched.price)) {
+          targetPrice = matched.price;
+        }
       }
     }
 
@@ -738,11 +813,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 
     const displayName = product.title || product.name;
-    const coverImg = product.coverImageUrl || (product.images && product.images.length > 0 ? product.images[0] : 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80');
+    const coverImg = product.coverImageUrl || (product.images && product.images.length > 0 ? product.images[0] : '');
 
     if (existingIndex > -1) {
       const newCart = [...cart];
       newCart[existingIndex].quantity += quantity;
+      newCart[existingIndex].price = targetPrice;
       if (targetSku) newCart[existingIndex].variationSku = targetSku;
       if (targetVarId) newCart[existingIndex].variationId = targetVarId;
       setCart(newCart);
@@ -752,12 +828,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         productId: product.id,
         name: displayName,
         image: coverImg,
-        price: product.price,
+        price: targetPrice,
         originalPrice: product.originalPrice,
         selectedColor: color,
         selectedSize: size,
         quantity,
-        isComboEligible: product.isComboEligible,
+        isComboEligible: Boolean(product.isComboEligible),
         comboTag: product.isComboEligible ? 'Combo' : undefined,
         variationSku: targetSku,
         variationId: targetVarId,
@@ -768,8 +844,24 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Sincronizar com Neon PostgreSQL se logado
     if (currentUser) {
-      apiClient.addCartItem(product.id, targetVarId || product.id, quantity)
-        .catch(err => console.warn('[CartContext] Falha ao persistir item no Neon DB:', err));
+      apiClient.addCartItem({
+        productId: product.id,
+        variationId: targetVarId,
+        quantity,
+        size,
+        color,
+      }).then((res: any) => {
+        const dbId = res?.data?.id;
+        if (dbId) {
+          setCart(prev => prev.map(item =>
+            item.productId === product.id &&
+            item.selectedSize === size &&
+            item.selectedColor === color
+              ? { ...item, id: String(dbId) }
+              : item
+          ));
+        }
+      }).catch(err => console.warn('[CartContext] Falha ao persistir item no Neon DB:', err));
     }
   };
 
@@ -796,6 +888,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => {
     setCart([]);
+    setCurrentExternalId(null);
+    checkoutCartSignatureRef.current = null;
     showToast('Carrinho limpo');
     if (currentUser) {
       apiClient.clearCartDb()
@@ -813,10 +907,38 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const extId = currentExternalId || `order-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      if (!currentExternalId) {
+      const cartSignature = JSON.stringify({
+        method,
+        coupon: appliedCoupon || null,
+        shippingCost,
+        addressId: selectedAddress?.id || selectedAddress?.cep || null,
+        items: cart.map(item => ({
+          productId: item.productId,
+          variationId: item.variationId,
+          variationSku: item.variationSku,
+          quantity: item.quantity,
+          price: item.price,
+          selectedSize: item.selectedSize,
+          selectedColor: item.selectedColor,
+        })),
+      });
+      const cartChanged = checkoutCartSignatureRef.current !== null
+        && checkoutCartSignatureRef.current !== cartSignature;
+      if (cartChanged) {
+        setCurrentOrderId(null);
+        setCurrentOrderNumber(null);
+        currentOrderIdRef.current = null;
+        currentOrderNumberRef.current = null;
+        setCurrentExternalId(null);
+      }
+
+      const extId = !cartChanged && currentExternalId
+        ? currentExternalId
+        : `order-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      if (cartChanged || !currentExternalId) {
         setCurrentExternalId(extId);
       }
+      checkoutCartSignatureRef.current = cartSignature;
 
       const orderItems = cart.map(item => {
         const prod = products.find(p => p.id === item.productId);
@@ -824,7 +946,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let varSku = item.variationSku;
 
         if (prod && prod.variations && prod.variations.length > 0) {
-          const matched = prod.variations.find(v => 
+          const matched = prod.variations.find(v =>
             (varSku && v.sku === varSku) ||
             (v.size?.toLowerCase() === item.selectedSize?.toLowerCase() &&
              v.color?.toLowerCase() === item.selectedColor?.toLowerCase())
@@ -836,37 +958,75 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
+        const resolvedSku = varSku || varId || item.productId;
         return {
-          variationSku: varSku || varId || item.productId,
           variationId: varId || item.productId,
+          variationSku: resolvedSku,
+          sku: resolvedSku,
           quantity: item.quantity,
           unitPrice: item.price
         };
       });
 
+      const resolvedFirebaseUid = firebaseAuthUser?.uid || currentUser?.uid || getOrCreateGuestId();
+      const addressPayload = selectedAddress
+        ? {
+            street: selectedAddress.street,
+            number: selectedAddress.number,
+            complement: selectedAddress.complement || '',
+            neighborhood: selectedAddress.neighborhood,
+            city: selectedAddress.city,
+            state: selectedAddress.state,
+            cep: selectedAddress.cep,
+            zipCode: selectedAddress.cep,
+          }
+        : undefined;
+
       const customerPayload = {
-        firebaseUid: firebaseAuthUser?.uid || currentUser?.uid || 'guest-mariana',
-        name: currentUser?.displayName || firebaseAuthUser?.displayName || 'Mariana Silva',
-        email: currentUser?.email || firebaseAuthUser?.email || 'mariana@sagas.moda',
-        phone: '11998765432',
-        address: selectedAddress
+        firebaseUid: resolvedFirebaseUid,
+        name: currentUser?.displayName || firebaseAuthUser?.displayName || selectedAddress?.recipientName || 'Cliente SAGAS',
+        email: currentUser?.email || firebaseAuthUser?.email || '',
+        phone: firebaseAuthUser?.phoneNumber || '',
+        zipCode: selectedAddress?.cep || undefined,
+        address: addressPayload
       };
+
+      const roundedSubtotal = Math.round(subtotal * 100) / 100;
+      const baseDiscount = Math.round(totalDiscount * 100) / 100;
+      const pixDiscount = method === 'PIX'
+        ? Math.round(Math.max(0, roundedSubtotal - baseDiscount) * 0.05 * 100) / 100
+        : 0;
+      const finalDiscountTotal = Math.round((baseDiscount + pixDiscount) * 100) / 100;
+      const finalTotal = Math.round(Math.max(0, roundedSubtotal - finalDiscountTotal + shippingCost) * 100) / 100;
 
       const result = await erpClient.createOrder({
         externalId: extId,
         channel: 'APP_SAGAS',
         customer: customerPayload,
+        address: addressPayload,
         items: orderItems,
-        subtotal: Math.round(subtotal * 100) / 100,
-        shipping: { cost: 0, method: 'CORREIOS_PAC' },
-        total: Math.round(total * 100) / 100,
+        subtotal: roundedSubtotal,
+        shipping: {
+          cost: shippingCost,
+          method: selectedShippingOption?.id || 'CORREIOS_PAC'
+        },
+        total: finalTotal,
+        discountTotal: finalDiscountTotal,
+        addressId: selectedAddress?.id && !selectedAddress.id.startsWith('addr-')
+          ? selectedAddress.id
+          : undefined,
         paymentMethod: method,
         couponCode: appliedCoupon || undefined
       });
 
       if (result && result.orderId) {
+        if (result.guestOrderToken) {
+          sessionStorage.setItem('sagas_guest_order_token', result.guestOrderToken);
+        }
         setCurrentOrderId(result.orderId);
         setCurrentOrderNumber(result.orderNumber);
+        currentOrderIdRef.current = result.orderId;
+        currentOrderNumberRef.current = result.orderNumber;
         return result;
       }
       throw new Error(result?.message || 'Erro ao criar pedido no ERP');
@@ -880,17 +1040,33 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * B2. Confirma o pagamento no ERP (status: PAID) e realiza a baixa definitiva de estoque
    */
-  const confirmOrderPayment = async (paymentData: { externalPaymentId?: string; paidAt?: string } = {}) => {
-    if (!currentOrderId) {
+  const confirmOrderPayment = async (paymentData: {
+    externalPaymentId?: string;
+    paidAt?: string;
+    orderId?: string;
+    orderNumber?: string;
+  } = {}) => {
+    const targetOrderId = paymentData.orderId || currentOrderIdRef.current || currentOrderId;
+    const targetOrderNumber = paymentData.orderNumber || currentOrderNumberRef.current || currentOrderNumber;
+    if (!targetOrderId) {
       console.warn('[CartContext.confirmOrderPayment] Nenhum pedido ativo para confirmar no momento.');
       return false;
     }
 
     try {
-      await erpClient.confirmPayment(currentOrderId, paymentData);
-      showToast(`Pedido ${currentOrderNumber || ''} aprovado com sucesso!`);
-      clearCart();
+      await erpClient.confirmPayment(targetOrderId, {
+        externalPaymentId: paymentData.externalPaymentId,
+        paidAt: paymentData.paidAt,
+      });
+      sessionStorage.removeItem('sagas_guest_order_token');
+      showToast(`Pedido ${targetOrderNumber || ''} aprovado com sucesso!`);
+      setCurrentOrderId(null);
+      setCurrentOrderNumber(null);
       setCurrentExternalId(null);
+      currentOrderIdRef.current = null;
+      currentOrderNumberRef.current = null;
+      checkoutCartSignatureRef.current = null;
+      clearCart();
       return true;
     } catch (err: any) {
       console.error('[CartContext.confirmOrderPayment] Erro:', err);
@@ -933,15 +1109,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
     } catch (err: any) {
-      // Local fallback for offline/demo coupons
-      if (['BEMVINDA10', 'BEMVINDA', 'SAGAS15', 'VIP20'].includes(cleanCode)) {
-        setAppliedCoupon(cleanCode);
-        const disc = cleanCode.includes('15') ? 15 : cleanCode.includes('20') ? 20 : 10;
-        setCouponDiscountAmount(disc);
-        showToast(`Cupom ${cleanCode} aplicado!`);
-        return true;
-      }
-      showToast('Cupom inválido ou expirado');
+      showToast(err?.message || 'Cupom inválido, expirado ou servidor indisponível');
       return false;
     }
   };
@@ -984,16 +1152,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const piecesInRemainingCombo = comboEligiblePieces % 3;
     const itemsNeeded = piecesInRemainingCombo === 0 ? (comboEligiblePieces === 0 ? 3 : 0) : 3 - piecesInRemainingCombo;
 
-    let cDiscount = 0;
-    if (fullCombos > 0) {
-      cDiscount = fullCombos * 15.00;
-    } else if (comboEligiblePieces >= 2) {
-      cDiscount = 14.82;
-    }
+    // Desconto de combo somente quando há pelo menos 3 peças elegíveis para combo
+    const cDiscount = fullCombos > 0 ? fullCombos * 15.00 : 0;
 
-    const tDiscount = cDiscount + couponDiscountAmount;
-    const finalTotal = Math.max(0, sub - tDiscount + shippingCost);
-    const pixVal = finalTotal * 0.95;
+    // Garante que o desconto de cupom nunca exceda o subtotal
+    const clampedCouponDiscount = Math.min(couponDiscountAmount, Math.max(0, sub - cDiscount));
+    const tDiscount = Math.min(sub, Math.round((cDiscount + clampedCouponDiscount) * 100) / 100);
+    const finalTotal = Math.round(Math.max(0, sub - tDiscount + shippingCost) * 100) / 100;
+    const pixDiscount = Math.round(Math.max(0, sub - tDiscount) * 0.05 * 100) / 100;
+    const pixVal = Math.round(Math.max(0, sub - (tDiscount + pixDiscount) + shippingCost) * 100) / 100;
 
     return {
       subtotal: sub,
@@ -1005,6 +1172,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       pixTotal: pixVal
     };
   }, [cart, couponDiscountAmount, shippingCost]);
+
+  // Garante que couponDiscountAmount no estado também não exceda o subtotal quando o carrinho mudar
+  useEffect(() => {
+    if (appliedCoupon && couponDiscountAmount > subtotal) {
+      setCouponDiscountAmount(Math.max(0, Math.round(subtotal * 100) / 100));
+    }
+  }, [appliedCoupon, couponDiscountAmount, subtotal]);
 
   return (
     <CartContext.Provider
@@ -1023,7 +1197,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         comboDiscount,
         subtotal,
         totalDiscount,
-        shipping: 0,
+        shipping: shippingCost,
+        shippingOptions,
+        selectedShippingOption,
+        setSelectedShippingOption: (option: ShippingOption | null) => {
+          setSelectedShippingOption(option);
+          setShippingCost(option ? Number(option.price || 0) : 0);
+        },
         total,
         pixTotal,
         favorites,
@@ -1055,6 +1235,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         firebaseAuthUser,
         isAuthLoading,
         loginWithGoogle,
+        loginWithEmail,
+        registerWithEmail,
+        calculateShippingForCep,
         logoutUser,
         savedCards,
         saveCreditCard,

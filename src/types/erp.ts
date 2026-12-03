@@ -54,6 +54,8 @@ export interface StockData {
 
 export interface CreateOrderItemPayload {
   variationId: string;
+  variationSku?: string;
+  sku?: string;
   quantity: number;
   unitPrice?: number;
 }
@@ -66,13 +68,19 @@ export interface CreateOrderPayload {
     name?: string;
     email?: string;
     phone?: string;
+    zipCode?: string;
     address?: any;
   };
+  address?: any;
   items: CreateOrderItemPayload[];
+  subtotal?: number;
   shipping?: {
     cost: number;
     method?: string;
   };
+  total?: number;
+  discountTotal?: number;
+  addressId?: string;
   paymentMethod?: 'PIX' | 'CREDIT_CARD' | 'BOLETO';
   couponCode?: string;
 }
@@ -87,6 +95,7 @@ export interface CreateOrderResponse {
   expiresAt: string;
   message?: string;
   idempotent?: boolean;
+  guestOrderToken?: string;
 }
 
 export interface ErpOrderItem {
@@ -111,7 +120,30 @@ export interface ErpOrder {
   customerEmail?: string;
   total: number;
   shipping?: number;
+  paymentMethod?: string;
   createdAt: string;
   updatedAt: string;
   items: ErpOrderItem[];
+  trackingCode?: string | null;
+  deliveryAddress?: any | null;
+  address?: any | null;
+}
+
+export interface ShippingOption {
+  id: string;
+  name: string;
+  carrier: string;
+  price: number;
+  estimatedDays: number;
+  estimatedDeliveryText: string;
+  isFree: boolean;
+}
+
+export interface ShippingCalculationResponse {
+  success: boolean;
+  cep: string;
+  destination: { region: string; state: string };
+  freeShippingThreshold: number;
+  freeShippingApplied: boolean;
+  options: ShippingOption[];
 }

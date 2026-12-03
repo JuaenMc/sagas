@@ -36,15 +36,57 @@ export const resolveBackendUrl = (): string => {
     const mobileUrl = getEnvVar('VITE_BACKEND_URL_MOBILE');
     if (mobileUrl) return mobileUrl.replace(/\/+$/, '');
   }
-  return getEnvVar('VITE_BACKEND_URL', 'https://erpsagas.onrender.com').replace(/\/+$/, '');
+  const configured =
+    getEnvVar('VITE_ERP_API_URL') ||
+    getEnvVar('VITE_BACKEND_URL') ||
+    getEnvVar('VITE_API_URL');
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  try {
+    // @ts-ignore
+    if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+      // Em desenvolvimento, usa o proxy do Vite (/api -> http://localhost:3001)
+      return '';
+    }
+  } catch {}
+  return 'https://erpsagas.onrender.com';
 };
 
 export const BASE_URL = resolveBackendUrl();
-export const API_KEY = getEnvVar('VITE_ERP_API_KEY', 'sagas_erp_sec_9f8a3c2b1e4d7f6a5b8c9d0e1f2a3b4c');
+export const API_KEY = '';
 
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 20000;
 const RETRY_ATTEMPTS = 2;
 const RETRY_BACKOFF_MS = [1000, 2000];
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function parseJsonResponse<T = any>(res: Response): Promise<T> {
+  try {
+    return await res.json() as T;
+  } catch {
+    throw new ApiError(res.status, 'InvalidJsonResponse', 'O servidor ERP retornou uma resposta inválida.');
+  }
+}
+
+export async function throwHttpError(res: Response): Promise<never> {
+  const data = await parseJsonResponse<any>(res).catch(() => null);
+  throw new ApiError(
+    res.status,
+    data?.error || data?.code || `HTTP_${res.status}`,
+    data?.message || `Falha na requisição ao ERP (HTTP ${res.status}).`
+  );
+}
 
 // Paleta de cores oficial da SAGAS
 const COLOR_PALETTE_MAP: Record<string, string> = {
@@ -147,31 +189,36 @@ export function mapErpProductToStoreProduct(raw: any): StoreProduct {
     hex: resolveColorHex(col),
   }));
 
-  const categoryLower = (raw.category || raw.categoryLabel || '').toLowerCase();
-  let normalizedCategory: any = 'feminino';
-  if (categoryLower.includes('infant')) normalizedCategory = 'infantil';
+  const rawCategoryName = raw.categoryLabel || raw.category || '';
+  const categoryLower = String(rawCategoryName).toLowerCase();
+  let normalizedCategory: any = raw.categorySlug || raw.category || raw.categoryLabel || 'geral';
+  if (categoryLower.includes('infant') || categoryLower.includes('beb')) normalizedCategory = 'infantil';
   else if (categoryLower.includes('comb')) normalizedCategory = 'combos';
   else if (categoryLower.includes('novid')) normalizedCategory = 'novidades';
-  else if (categoryLower.includes('masculin')) normalizedCategory = 'feminino';
+  else if (categoryLower.includes('masculin')) normalizedCategory = 'masculino';
+  else if (categoryLower.includes('femin') || categoryLower.includes('mulher')) normalizedCategory = 'feminino';
 
   return {
     id: String(raw.id),
     name: title,
+    brand: raw.brand || 'SAGAS.MODA',
+    sku: raw.masterSku,
+    coverImageUrl: images[0] || '',
     category: normalizedCategory,
-    subCategory: raw.category || raw.categoryLabel || 'Geral',
+    subCategory: raw.categoryLabel || raw.category || 'Geral',
     ageGroup: normalizedCategory === 'infantil' ? '2 a 10 anos' : undefined,
     price,
-    originalPrice: price > 0 ? Math.round(price * 1.35 * 100) / 100 : undefined,
-    discountPercent: 25,
+    originalPrice: typeof raw.originalPrice === 'number' ? raw.originalPrice : undefined,
+    discountPercent: typeof raw.discountPercent === 'number' ? raw.discountPercent : undefined,
     images,
-    rating: 4.9,
-    reviewsCount: 42,
+    rating: Number(raw.rating || 0),
+    reviewsCount: Number(raw.reviewsCount || 0),
     badge: mappedVariations.length > 1 ? `${mappedVariations.length} variações` : undefined,
-    secondaryBadge: stock > 0 ? 'ERP Sincronizado' : 'Esgotado',
+    secondaryBadge: stock > 0 ? undefined : 'Esgotado',
     colors: mappedColors,
     sizes,
     inStock: stock > 0,
-    isComboEligible: true,
+    isComboEligible: Boolean(raw.isComboEligible),
     description: raw.description || `Produto oficial ${title}. Confeccionado com tecidos selecionados de alto padrão SAGAS.`,
     fabricInfo: 'Composição de alta qualidade. Conforto e acabamento primoroso.',
     measurementsInfo: 'Consulte a tabela de medidas SAGAS para referência.',
@@ -179,6 +226,7 @@ export function mapErpProductToStoreProduct(raw: any): StoreProduct {
     costPrice,
     stock,
     variations: mappedVariations,
+    weightGrams: typeof raw.weightGrams === 'number' ? raw.weightGrams : undefined,
   };
 }
 
@@ -194,14 +242,15 @@ async function fetchWithRetry(url: string, options: RequestInit = {}): Promise<R
 
     try {
       const authToken = typeof localStorage !== 'undefined' ? localStorage.getItem('sagas_auth_token') : null;
+      const guestOrderToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sagas_guest_order_token') : null;
       const response = await fetch(url, {
         ...options,
         signal: controller.signal,
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'X-ERP-API-KEY': API_KEY,
+          ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
           ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
+          ...(guestOrderToken ? { 'X-Order-Token': guestOrderToken } : {}),
           ...(options.headers || {}),
         },
       });
@@ -244,7 +293,7 @@ async function fetchWithRetry(url: string, options: RequestInit = {}): Promise<R
 export async function getProducts(categoryId?: string, search?: string): Promise<StoreProduct[]> {
   const currentBase = resolveBackendUrl();
   const params = new URLSearchParams();
-  if (categoryId) params.set('categoryId', categoryId);
+  if (categoryId) params.set('category', categoryId);
   if (search) params.set('search', search);
 
   const qs = params.toString();
@@ -253,11 +302,10 @@ export async function getProducts(categoryId?: string, search?: string): Promise
   try {
     const res = await fetchWithRetry(url);
     if (!res.ok) {
-      console.warn(`[apiClient.getProducts] HTTP ${res.status} ao consultar produtos.`);
-      return [];
+      await throwHttpError(res);
     }
 
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     const rawList: any[] = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : []);
 
     return rawList.map(mapErpProductToStoreProduct);
@@ -284,7 +332,7 @@ export async function getProductById(id: string): Promise<StoreProduct | null> {
       return null;
     }
 
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     const rawProduct = json?.data || json;
     if (!rawProduct || !rawProduct.id) return null;
 
@@ -308,15 +356,8 @@ export async function createOrder(orderPayload: any): Promise<CreateOrderRespons
     body: JSON.stringify(orderPayload),
   });
 
-  const data = await res.json();
-  if (!res.ok) {
-    const err: any = new Error(data.message || 'Falha ao criar pedido no ERP');
-    err.status = res.status;
-    err.data = data;
-    throw err;
-  }
-
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse<CreateOrderResponse>(res);
 }
 
 /**
@@ -332,15 +373,8 @@ export async function confirmPayment(orderId: string, paymentData: { externalPay
     body: JSON.stringify(paymentData),
   });
 
-  const data = await res.json();
-  if (!res.ok) {
-    const err: any = new Error(data.message || 'Falha ao confirmar pagamento no ERP');
-    err.status = res.status;
-    err.data = data;
-    throw err;
-  }
-
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 /**
@@ -356,14 +390,8 @@ export async function cancelOrder(orderId: string, reason = 'Cancelado pelo clie
     body: JSON.stringify({ reason }),
   });
 
-  const data = await res.json();
-  if (!res.ok) {
-    const err: any = new Error(data.message || 'Falha ao cancelar pedido no ERP');
-    err.status = res.status;
-    throw err;
-  }
-
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 /**
@@ -384,7 +412,7 @@ export async function getOrders(filters: { status?: string; channel?: string; cu
   try {
     const res = await fetchWithRetry(url);
     if (!res.ok) return [];
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     return Array.isArray(json) ? json : (json?.data || []);
   } catch (err: any) {
     console.warn('[apiClient.getOrders] Falha ao listar pedidos:', err.message);
@@ -403,7 +431,7 @@ export async function getOrderById(orderId: string): Promise<any | null> {
   try {
     const res = await fetchWithRetry(url);
     if (!res.ok) return null;
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     return json?.data || json;
   } catch (err: any) {
     console.warn(`[apiClient.getOrderById] Falha ao buscar pedido ${orderId}:`, err.message);
@@ -415,31 +443,39 @@ export async function getOrderById(orderId: string): Promise<any | null> {
 // 8. AUTENTICAÇÃO REAL (JWT + Neon DB)
 // ============================================================================
 
-export async function registerUser(payload: { email: string; password?: string; name: string; phone?: string; firebaseUid?: string }): Promise<any> {
+export async function registerUser(payload: { email: string; password?: string; name: string; phone?: string; firebaseIdToken?: string }): Promise<any> {
   const currentBase = resolveBackendUrl();
   const res = await fetchWithRetry(`${currentBase}/api/auth/register`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao cadastrar usuário');
-  if (data.token && typeof localStorage !== 'undefined') {
-    localStorage.setItem('sagas_auth_token', data.token);
+  if (!res.ok) await throwHttpError(res);
+  const data = await parseJsonResponse<any>(res);
+  if (typeof data.token !== 'string' || !data.token) {
+    throw new ApiError(502, 'MissingAuthToken', 'O servidor não retornou o token de autenticação.');
   }
+  if (typeof localStorage === 'undefined') {
+    throw new ApiError(res.status, 'AuthStorageUnavailable', 'Não foi possível salvar a sessão neste dispositivo.');
+  }
+  localStorage.setItem('sagas_auth_token', data.token);
   return data;
 }
 
-export async function loginUser(payload: { email: string; password?: string; firebaseUid?: string; name?: string }): Promise<any> {
+export async function loginUser(payload: { email: string; password?: string; firebaseIdToken?: string; name?: string }): Promise<any> {
   const currentBase = resolveBackendUrl();
   const res = await fetchWithRetry(`${currentBase}/api/auth/login`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao autenticar');
-  if (data.token && typeof localStorage !== 'undefined') {
-    localStorage.setItem('sagas_auth_token', data.token);
+  if (!res.ok) await throwHttpError(res);
+  const data = await parseJsonResponse<any>(res);
+  if (typeof data.token !== 'string' || !data.token) {
+    throw new ApiError(502, 'MissingAuthToken', 'O servidor não retornou o token de autenticação.');
   }
+  if (typeof localStorage === 'undefined') {
+    throw new ApiError(res.status, 'AuthStorageUnavailable', 'Não foi possível salvar a sessão neste dispositivo.');
+  }
+  localStorage.setItem('sagas_auth_token', data.token);
   return data;
 }
 
@@ -448,7 +484,7 @@ export async function getMe(): Promise<any | null> {
   try {
     const res = await fetchWithRetry(`${currentBase}/api/auth/me`);
     if (!res.ok) return null;
-    const data = await res.json();
+    const data = await parseJsonResponse<any>(res);
     return data.user || null;
   } catch {
     return null;
@@ -461,6 +497,16 @@ export function logoutLocal() {
   }
 }
 
+export async function post<T = any>(path: string, body: any): Promise<T> {
+  const currentBase = resolveBackendUrl();
+  const res = await fetchWithRetry(`${currentBase}${path.startsWith('/') ? path : `/${path}`}`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse<T>(res);
+}
+
 // ============================================================================
 // 9. CARRINHO PERSISTENTE NO NEON DB
 // ============================================================================
@@ -470,9 +516,9 @@ export async function getCart(): Promise<{ items: any[]; count: number; subtotal
   try {
     const res = await fetchWithRetry(`${currentBase}/api/cart`);
     if (!res.ok) return { items: [], count: 0, subtotal: 0 };
-    const data = await res.json();
+    const data = await parseJsonResponse<any>(res);
     return {
-      items: data.data || [],
+      items: data.items || data.data || [],
       count: data.count || 0,
       subtotal: data.subtotal || 0,
     };
@@ -487,7 +533,8 @@ export async function addCartItem(payload: { productId: string; variationId?: st
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 export async function updateCartItem(id: string, quantity: number): Promise<any> {
@@ -496,7 +543,8 @@ export async function updateCartItem(id: string, quantity: number): Promise<any>
     method: 'PUT',
     body: JSON.stringify({ quantity }),
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 export async function removeCartItem(id: string): Promise<any> {
@@ -504,7 +552,8 @@ export async function removeCartItem(id: string): Promise<any> {
   const res = await fetchWithRetry(`${currentBase}/api/cart/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 export async function clearCartDb(): Promise<any> {
@@ -512,7 +561,8 @@ export async function clearCartDb(): Promise<any> {
   const res = await fetchWithRetry(`${currentBase}/api/cart`, {
     method: 'DELETE',
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 export async function syncCartItems(items: any[]): Promise<any> {
@@ -521,7 +571,8 @@ export async function syncCartItems(items: any[]): Promise<any> {
     method: 'POST',
     body: JSON.stringify({ items }),
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 // ============================================================================
@@ -533,7 +584,7 @@ export async function getFavorites(): Promise<{ productIds: string[]; products: 
   try {
     const res = await fetchWithRetry(`${currentBase}/api/favorites`);
     if (!res.ok) return { productIds: [], products: [] };
-    const data = await res.json();
+    const data = await parseJsonResponse<any>(res);
     return {
       productIds: data.productIds || [],
       products: (data.data || []).map(mapErpProductToStoreProduct),
@@ -549,7 +600,8 @@ export async function addFavorite(productId: string): Promise<any> {
     method: 'POST',
     body: JSON.stringify({ productId }),
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 export async function removeFavorite(productId: string): Promise<any> {
@@ -557,7 +609,8 @@ export async function removeFavorite(productId: string): Promise<any> {
   const res = await fetchWithRetry(`${currentBase}/api/favorites/${encodeURIComponent(productId)}`, {
     method: 'DELETE',
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 // ============================================================================
@@ -569,7 +622,7 @@ export async function getAddresses(): Promise<any[]> {
   try {
     const res = await fetchWithRetry(`${currentBase}/api/addresses`);
     if (!res.ok) return [];
-    const data = await res.json();
+    const data = await parseJsonResponse<any>(res);
     return data.data || [];
   } catch {
     return [];
@@ -578,17 +631,20 @@ export async function getAddresses(): Promise<any[]> {
 
 export async function saveAddress(addr: any): Promise<any> {
   const currentBase = resolveBackendUrl();
-  const method = addr.id && !addr.id.startsWith('addr-temp') ? 'PUT' : 'POST';
-  const url = addr.id && !addr.id.startsWith('addr-temp')
-    ? `${currentBase}/api/addresses/${encodeURIComponent(addr.id)}`
-    : `${currentBase}/api/addresses`;
+  const id = typeof addr?.id === 'string' ? addr.id : '';
+  const isCreate = !id || id.startsWith('addr-temp') || id.startsWith('addr-');
+  const url = isCreate
+    ? `${currentBase}/api/addresses`
+    : `${currentBase}/api/addresses/${encodeURIComponent(id)}`;
+  const createPayload = { ...(addr || {}) };
+  delete createPayload.id;
 
   const res = await fetchWithRetry(url, {
-    method,
-    body: JSON.stringify(addr),
+    method: isCreate ? 'POST' : 'PUT',
+    body: JSON.stringify(isCreate ? createPayload : addr),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao salvar endereço');
+  if (!res.ok) await throwHttpError(res);
+  const data = await parseJsonResponse<any>(res);
   return data.data || data;
 }
 
@@ -597,7 +653,8 @@ export async function deleteAddress(id: string): Promise<any> {
   const res = await fetchWithRetry(`${currentBase}/api/addresses/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
-  return res.json();
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse(res);
 }
 
 // ============================================================================
@@ -610,10 +667,8 @@ export async function validateCoupon(code: string, subtotal: number): Promise<{ 
     method: 'POST',
     body: JSON.stringify({ code, subtotal }),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || 'Cupom inválido');
-  }
+  if (!res.ok) await throwHttpError(res);
+  const data = await parseJsonResponse<any>(res);
   return {
     valid: true,
     discountAmount: data.coupon?.discountAmount || 0,
@@ -631,41 +686,50 @@ export async function calculateShipping(cep: string, subtotal = 0, weightGrams =
     method: 'POST',
     body: JSON.stringify({ cep, subtotal, weightGrams }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao calcular frete');
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse<any>(res);
 }
 
 // ============================================================================
 // 14. MERCADO PAGO GATEWAY REAL
 // ============================================================================
 
-export async function createMercadoPagoPreference(orderPayload: { items: any[]; payer: any; orderNumber: string }): Promise<any> {
+export interface MercadoPagoPreferenceResponse {
+  success: boolean;
+  id?: string;
+  init_point?: string;
+  sandbox_init_point?: string;
+  initPoint?: string;
+  sandboxInitPoint?: string;
+}
+
+export async function createMercadoPagoPreference(orderPayload: {
+  orderId: string;
+}): Promise<MercadoPagoPreferenceResponse> {
   const currentBase = resolveBackendUrl();
   const res = await fetchWithRetry(`${currentBase}/api/payment/create-preference`, {
     method: 'POST',
     body: JSON.stringify(orderPayload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao gerar preferência Mercado Pago');
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse<MercadoPagoPreferenceResponse>(res);
 }
 
-export async function createMercadoPagoPix(pixPayload: { amount: number; description?: string; payer: any; orderNumber: string }): Promise<any> {
+export async function createMercadoPagoPix(pixPayload: { orderId: string }): Promise<any> {
   const currentBase = resolveBackendUrl();
   const res = await fetchWithRetry(`${currentBase}/api/payment/create-pix`, {
     method: 'POST',
     body: JSON.stringify(pixPayload),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Falha ao gerar Pix Mercado Pago');
-  return data;
+  if (!res.ok) await throwHttpError(res);
+  return parseJsonResponse<any>(res);
 }
 
 /**
  * Objeto cliente unificado
  */
 export const apiClient = {
+  post,
   getProducts,
   getProductById,
   createOrder,

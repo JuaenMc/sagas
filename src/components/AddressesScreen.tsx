@@ -95,9 +95,9 @@ export const AddressesScreen: React.FC = () => {
         setState(data.uf || '');
         setCepFeedback({
           type: 'success',
-          message: `Endereço localizado via ViaCEP: ${data.localidade} - ${data.uf}`
+          message: `Endereço localizado: ${data.localidade} - ${data.uf}`
         });
-        showToast('✓ Endereço preenchido via ViaCEP!');
+        showToast('Endereço preenchido automaticamente');
         // Focus number input next
         setTimeout(() => {
           document.getElementById('address-number-input')?.focus();
@@ -111,7 +111,7 @@ export const AddressesScreen: React.FC = () => {
     } catch (err: any) {
       setCepFeedback({
         type: 'error',
-        message: err.message || 'Erro ao conectar à API do ViaCEP.'
+        message: err.message || 'Erro ao consultar o CEP.'
       });
     } finally {
       setIsSearchingCep(false);
@@ -159,7 +159,7 @@ export const AddressesScreen: React.FC = () => {
       await saveAddress({
         id: editingAddressId || undefined,
         label,
-        recipientName: recipientName.trim() || 'Mariana Siqueira',
+        recipientName: recipientName.trim() || 'Cliente SAGAS',
         cep: cleanCep(cep),
         street: street.trim(),
         number: number.trim(),
@@ -179,50 +179,45 @@ export const AddressesScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF9F6] text-[#171B2B] pb-24">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#F0ECE6] px-4 py-3.5 flex items-center justify-between shadow-xs">
+    <div className="flex flex-col w-full text-sagas-ink pb-16 animate-fade-in">
+      <div className="flex items-center justify-between pb-4 mb-2 border-b border-sagas-border">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={closeSubScreen}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 active:scale-95 transition"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-sagas-ink hover:bg-sagas-borderSoft"
             aria-label="Voltar"
           >
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-base font-black text-[#171B2B] flex items-center gap-1.5">
-              <MapPin size={18} className="text-[#FF6B57]" />
-              Meus Endereços
-            </h1>
-            <p className="text-[11px] text-gray-500">Salvos no Firestore & consulta ViaCEP</p>
+            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">Meus endereços</h1>
+            <p className="text-xs text-sagas-stone">Cadastre e gerencie endereços de entrega</p>
           </div>
         </div>
-
         {!isFormOpen && (
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FF6B57] hover:bg-[#E05340] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white text-xs font-semibold"
           >
             <Plus size={15} />
             <span>Novo</span>
           </button>
         )}
-      </header>
+      </div>
 
       {/* Main Content Area */}
-      <main className="px-4 py-4 max-w-lg mx-auto w-full space-y-4">
+      <main className="py-2 max-w-lg mx-auto w-full space-y-4">
         {/* Form Modal / Accordion */}
         {isFormOpen ? (
-          <div className="bg-white rounded-3xl border border-[#F0ECE6] shadow-sm p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="bg-sagas-white rounded-xl border border-sagas-border shadow-soft p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-sagas-borderSoft pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#FFF0ED] text-[#FF6B57] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-sagas-terracottaSoft text-sagas-terracotta flex items-center justify-center">
                   <MapPin size={16} />
                 </div>
-                <h2 className="text-sm font-black text-[#171B2B]">
+                <h2 className="font-serif text-lg text-sagas-ink">
                   {editingAddressId ? 'Editar Endereço' : 'Cadastrar Novo Endereço'}
                 </h2>
               </div>
@@ -232,7 +227,7 @@ export const AddressesScreen: React.FC = () => {
                   setIsFormOpen(false);
                   resetForm();
                 }}
-                className="text-xs font-semibold text-gray-400 hover:text-gray-700"
+                className="text-xs font-semibold text-sagas-stone hover:text-sagas-ink"
               >
                 Cancelar
               </button>
@@ -241,7 +236,7 @@ export const AddressesScreen: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Type / Label selector */}
               <div>
-                <label className="text-[11px] font-bold text-gray-600 uppercase tracking-wider block mb-1.5">
+                <label className="text-[11px] font-semibold text-sagas-stone uppercase tracking-wider block mb-1.5">
                   Identificação do Local
                 </label>
                 <div className="flex gap-2">
@@ -259,8 +254,8 @@ export const AddressesScreen: React.FC = () => {
                         onClick={() => setLabel(tab.id)}
                         className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
                           isSelected
-                            ? 'bg-[#171B2B] text-white border-[#171B2B] shadow-2xs'
-                            : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                            ? 'bg-sagas-ink text-sagas-white border-sagas-ink'
+                            : 'bg-sagas-linen text-sagas-stone border-sagas-border hover:bg-sagas-image'
                         }`}
                       >
                         <Icon size={14} />
@@ -272,13 +267,13 @@ export const AddressesScreen: React.FC = () => {
               </div>
 
               {/* CEP Lookup Section */}
-              <div className="bg-[#FAF9F6] p-3 rounded-2xl border border-gray-200 space-y-2">
+              <div className="bg-sagas-linen p-3 rounded-xl border border-sagas-border space-y-2">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="cep-input" className="text-[11px] font-extrabold text-[#171B2B] flex items-center gap-1">
-                    <Sparkles size={13} className="text-[#FF6B57]" />
-                    CEP (Busca Automática ViaCEP)
+                  <label htmlFor="cep-input" className="text-[11px] font-semibold text-sagas-ink flex items-center gap-1">
+                    <Sparkles size={13} className="text-sagas-terracotta" />
+                    CEP (busca automática)
                   </label>
-                  <span className="text-[10px] text-gray-400 font-mono">Formato: 00000-000</span>
+                  <span className="text-[10px] text-sagas-stone font-mono">Formato: 00000-000</span>
                 </div>
 
                 <div className="flex gap-2">
@@ -290,11 +285,11 @@ export const AddressesScreen: React.FC = () => {
                       value={cep}
                       onChange={handleCepChange}
                       placeholder="01310-200"
-                      className="w-full h-11 px-3 bg-white rounded-xl text-sm font-mono font-bold text-[#171B2B] border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                      className="w-full h-11 px-3 bg-sagas-white rounded-lg text-sm font-mono font-semibold text-sagas-ink border border-sagas-border focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/20"
                     />
                     {isSearchingCep && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <Loader2 size={18} className="animate-spin text-[#FF6B57]" />
+                        <Loader2 size={18} className="animate-spin text-sagas-terracotta" />
                       </div>
                     )}
                   </div>
@@ -302,7 +297,7 @@ export const AddressesScreen: React.FC = () => {
                     type="button"
                     onClick={() => handleCepSearch()}
                     disabled={isSearchingCep}
-                    className="px-4 h-11 rounded-xl bg-[#171B2B] hover:bg-black text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 transition active:scale-95"
+                    className="px-4 h-11 rounded-lg bg-sagas-ink hover:bg-sagas-ink/90 text-sagas-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition"
                   >
                     <Search size={14} />
                     <span>Buscar</span>
@@ -311,9 +306,7 @@ export const AddressesScreen: React.FC = () => {
 
                 {/* Quick CEP Test Chips */}
                 <div className="pt-1">
-                  <span className="text-[10px] text-gray-500 font-semibold block mb-1">
-                    Testar CEPs rápidos (clique para preencher):
-                  </span>
+                  <span className="text-[10px] text-sagas-stone font-semibold block mb-1">Exemplos:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       { city: 'SP - Av. Paulista', cep: '01310-200' },
@@ -326,7 +319,7 @@ export const AddressesScreen: React.FC = () => {
                         key={preset.cep}
                         type="button"
                         onClick={() => handleQuickCep(preset.cep)}
-                        className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-[10px] text-gray-700 hover:border-[#FF6B57] hover:text-[#FF6B57] transition font-medium"
+                        className="px-2 py-0.5 rounded-md bg-sagas-white border border-sagas-border text-[10px] text-sagas-stone hover:border-sagas-terracotta hover:text-sagas-terracotta transition font-medium"
                       >
                         {preset.city}
                       </button>
@@ -339,11 +332,11 @@ export const AddressesScreen: React.FC = () => {
                   <div
                     className={`p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 ${
                       cepFeedback.type === 'success'
-                        ? 'bg-[#EBF7F0] text-[#2E6945] border border-[#CDEED9]'
+                        ? 'bg-sagas-sageSoft text-[#2F5D46] border border-[#CDEED9]'
                         : 'bg-red-50 text-red-700 border border-red-200'
                     }`}
                   >
-                    <span className="shrink-0">{cepFeedback.type === 'success' ? '✓' : 'ℹ'}</span>
+                    <span className="shrink-0">{cepFeedback.type === 'success' ? 'OK' : 'Aviso'}</span>
                     <span>{cepFeedback.message}</span>
                   </div>
                 )}
@@ -351,7 +344,7 @@ export const AddressesScreen: React.FC = () => {
 
               {/* Logradouro / Rua */}
               <div>
-                <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                <label className="text-[11px] font-semibold text-sagas-stone block mb-1">
                   Logradouro (Rua, Avenida, Alameda)
                 </label>
                 <input
@@ -359,14 +352,14 @@ export const AddressesScreen: React.FC = () => {
                   value={street}
                   onChange={(e) => setStreet(e.target.value)}
                   placeholder="Ex: Avenida Paulista"
-                  className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs font-semibold text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                  className="w-full h-11 px-3 bg-sagas-linen rounded-lg text-xs font-semibold text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/20"
                 />
               </div>
 
               {/* Número e Complemento */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                     Número *
                   </label>
                   <input
@@ -375,11 +368,11 @@ export const AddressesScreen: React.FC = () => {
                     value={number}
                     onChange={(e) => setNumber(e.target.value)}
                     placeholder="Ex: 1578"
-                    className="w-full h-11 px-3 bg-white rounded-xl text-xs font-bold text-[#171B2B] border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                    className="w-full h-11 px-3 bg-sagas-white rounded-xl text-xs font-bold text-sagas-ink border border-sagas-border focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                     Complemento
                   </label>
                   <input
@@ -387,7 +380,7 @@ export const AddressesScreen: React.FC = () => {
                     value={complement}
                     onChange={(e) => setComplement(e.target.value)}
                     placeholder="Apto 82, Bloco B"
-                    className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                    className="w-full h-11 px-3 bg-sagas-linen rounded-xl text-xs text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                   />
                 </div>
               </div>
@@ -395,7 +388,7 @@ export const AddressesScreen: React.FC = () => {
               {/* Bairro, Cidade e Estado */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-1">
-                  <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                     Bairro
                   </label>
                   <input
@@ -403,11 +396,11 @@ export const AddressesScreen: React.FC = () => {
                     value={neighborhood}
                     onChange={(e) => setNeighborhood(e.target.value)}
                     placeholder="Bairro"
-                    className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                    className="w-full h-11 px-3 bg-sagas-linen rounded-xl text-xs text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                     Cidade
                   </label>
                   <input
@@ -415,11 +408,11 @@ export const AddressesScreen: React.FC = () => {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Cidade"
-                    className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                    className="w-full h-11 px-3 bg-sagas-linen rounded-xl text-xs text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                   />
                 </div>
                 <div className="col-span-1">
-                  <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                     Estado (UF)
                   </label>
                   <input
@@ -428,22 +421,22 @@ export const AddressesScreen: React.FC = () => {
                     value={state}
                     onChange={(e) => setState(e.target.value.toUpperCase())}
                     placeholder="SP"
-                    className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs font-mono font-bold uppercase text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                    className="w-full h-11 px-3 bg-sagas-linen rounded-xl text-xs font-mono font-bold uppercase text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                   />
                 </div>
               </div>
 
               {/* Destinatário */}
               <div>
-                <label className="text-[11px] font-bold text-gray-600 block mb-1">
+                <label className="text-[11px] font-bold text-sagas-stone block mb-1">
                   Nome do Destinatário (Quem recebe o pacote)
                 </label>
                 <input
                   type="text"
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder="Ex: Mariana Siqueira"
-                  className="w-full h-11 px-3 bg-gray-50 rounded-xl text-xs text-[#171B2B] border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                  placeholder="Nome de quem recebe"
+                  className="w-full h-11 px-3 bg-sagas-linen rounded-xl text-xs text-sagas-ink border border-sagas-border focus:bg-sagas-white focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
                 />
               </div>
 
@@ -453,9 +446,9 @@ export const AddressesScreen: React.FC = () => {
                   type="checkbox"
                   checked={isDefault}
                   onChange={(e) => setIsDefault(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#FF6B57] focus:ring-[#FF6B57]"
+                  className="w-4 h-4 rounded text-sagas-terracotta focus:ring-[#C85A3F]"
                 />
-                <span className="text-xs font-bold text-gray-700">
+                <span className="text-xs font-bold text-sagas-ink">
                   Definir como meu endereço padrão de entrega
                 </span>
               </label>
@@ -468,21 +461,21 @@ export const AddressesScreen: React.FC = () => {
                     setIsFormOpen(false);
                     resetForm();
                   }}
-                  className="flex-1 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition"
+                  className="flex-1 py-3 rounded-2xl bg-sagas-image hover:bg-sagas-borderSoft text-sagas-ink text-xs font-bold transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 py-3 rounded-2xl bg-[#FF6B57] hover:bg-[#E05340] text-white text-xs font-black shadow-md flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  className="flex-1 py-3 rounded-2xl bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white text-xs font-semibold shadow-md flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                 >
                   {isSaving ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
                     <Check size={16} />
                   )}
-                  <span>{editingAddressId ? 'Atualizar Endereço' : 'Salvar no Firestore'}</span>
+                  <span>{editingAddressId ? 'Atualizar endereço' : 'Salvar endereço'}</span>
                 </button>
               </div>
             </form>
@@ -492,27 +485,27 @@ export const AddressesScreen: React.FC = () => {
         {/* Addresses List */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-black text-[#171B2B] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-sagas-ink uppercase tracking-wider">
               Endereços Salvos ({addresses.length})
             </span>
-            <span className="text-[11px] text-[#3D6751] font-semibold flex items-center gap-1">
-              <ShieldCheck size={13} /> Sincronizado
+            <span className="text-[11px] text-[#2F5D46] font-semibold flex items-center gap-1">
+              <ShieldCheck size={13} /> Seguro
             </span>
           </div>
 
           {addresses.length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 text-center border border-[#F0ECE6] shadow-xs space-y-3">
-              <div className="w-14 h-14 rounded-full bg-[#FFF0ED] text-[#FF6B57] flex items-center justify-center mx-auto">
+            <div className="bg-sagas-white rounded-xl p-8 text-center border border-sagas-borderSoft shadow-soft space-y-3">
+              <div className="w-14 h-14 rounded-full bg-sagas-terracottaSoft text-sagas-terracotta flex items-center justify-center mx-auto">
                 <MapPin size={28} />
               </div>
-              <h3 className="text-sm font-black text-[#171B2B]">Nenhum endereço cadastrado</h3>
-              <p className="text-xs text-gray-500 max-w-xs mx-auto">
+              <h3 className="text-sm font-semibold text-sagas-ink">Nenhum endereço cadastrado</h3>
+              <p className="text-xs text-sagas-stone max-w-xs mx-auto">
                 Cadastre seu primeiro endereço usando a busca rápida de CEP para receber suas compras.
               </p>
               <button
                 type="button"
                 onClick={handleOpenAdd}
-                className="px-5 py-2.5 rounded-full bg-[#FF6B57] text-white text-xs font-black shadow-md"
+                className="px-5 py-2.5 rounded-full bg-sagas-terracotta text-white text-xs font-semibold shadow-md"
               >
                 Cadastrar Endereço
               </button>
@@ -523,27 +516,27 @@ export const AddressesScreen: React.FC = () => {
               return (
                 <div
                   key={addr.id}
-                  className={`bg-white rounded-3xl p-4 border transition-all ${
+                  className={`bg-sagas-white rounded-xl p-4 border transition-all ${
                     isSelected
-                      ? 'border-[#FF6B57] ring-2 ring-[#FF6B57]/15 shadow-sm'
-                      : 'border-[#F0ECE6] shadow-xs hover:border-gray-300'
+                      ? 'border-sagas-terracotta ring-2 ring-[#C85A3F]/15 shadow-sm'
+                      : 'border-sagas-borderSoft shadow-soft hover:border-sagas-border'
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-[#FAF9F6] text-[#171B2B] flex items-center justify-center font-bold text-xs border border-gray-100">
+                      <div className="w-8 h-8 rounded-xl bg-sagas-linen text-sagas-ink flex items-center justify-center font-bold text-xs border border-sagas-borderSoft">
                         {addr.label === 'Trabalho' ? <Briefcase size={15} /> : <Home size={15} />}
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-black text-[#171B2B]">{addr.label}</span>
+                          <span className="text-xs font-semibold text-sagas-ink">{addr.label}</span>
                           {addr.isDefault && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#EBF7F0] text-[#2E6945] text-[9px] font-extrabold uppercase">
+                            <span className="px-2 py-0.5 rounded-full bg-sagas-sageSoft text-[#2F5D46] text-[9px] font-semibold uppercase">
                               Padrão
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-gray-500">Destinatário: {addr.recipientName}</span>
+                        <span className="text-[11px] text-sagas-stone">Destinatário: {addr.recipientName}</span>
                       </div>
                     </div>
 
@@ -551,7 +544,7 @@ export const AddressesScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleEdit(addr)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 transition"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-sagas-stone hover:bg-sagas-image transition"
                         title="Editar endereço"
                       >
                         <Edit3 size={15} />
@@ -559,7 +552,7 @@ export const AddressesScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => deleteAddress(addr.id)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-sagas-stone hover:text-red-600 hover:bg-red-50 transition"
                         title="Excluir endereço"
                       >
                         <Trash2 size={15} />
@@ -568,20 +561,20 @@ export const AddressesScreen: React.FC = () => {
                   </div>
 
                   {/* Address Body */}
-                  <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-700 space-y-1">
-                    <p className="font-bold text-[#171B2B]">
+                  <div className="mt-3 pt-3 border-t border-sagas-borderSoft text-xs text-sagas-ink space-y-1">
+                    <p className="font-bold text-sagas-ink">
                       {addr.street}, {addr.number} {addr.complement ? `• ${addr.complement}` : ''}
                     </p>
-                    <p className="text-gray-500">
+                    <p className="text-sagas-stone">
                       {addr.neighborhood} — {addr.city}/{addr.state}
                     </p>
-                    <p className="text-[11px] font-mono text-gray-400">
+                    <p className="text-[11px] font-mono text-sagas-stone">
                       CEP: {formatCep(addr.cep)}
                     </p>
                   </div>
 
                   {/* Bottom selection options */}
-                  <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-gray-50">
+                  <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-sagas-borderSoft">
                     <button
                       type="button"
                       onClick={() => {
@@ -590,18 +583,18 @@ export const AddressesScreen: React.FC = () => {
                       }}
                       className={`text-xs font-bold px-3 py-1.5 rounded-xl transition ${
                         isSelected
-                          ? 'bg-[#FF6B57] text-white shadow-2xs'
-                          : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                          ? 'bg-sagas-terracotta text-white shadow-soft'
+                          : 'bg-sagas-image hover:bg-sagas-borderSoft text-sagas-ink'
                       }`}
                     >
-                      {isSelected ? '✓ Selecionado para Entrega' : 'Selecionar este Endereço'}
+                      {isSelected ? 'Selecionado para Entrega' : 'Selecionar este Endereço'}
                     </button>
 
                     {!addr.isDefault && (
                       <button
                         type="button"
                         onClick={() => setDefaultAddress(addr.id)}
-                        className="text-[11px] font-bold text-[#3D6751] hover:underline"
+                        className="text-[11px] font-bold text-[#2F5D46] hover:underline"
                       >
                         Definir como Padrão
                       </button>

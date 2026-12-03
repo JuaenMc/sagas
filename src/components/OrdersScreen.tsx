@@ -1,13 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useCart } from '../context/CartContext';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { collection, onSnapshot, query, orderBy, setDoc, doc } from 'firebase/firestore';
+import { getStoredGuestId, useCart } from '../context/CartContext';
 import { Order, OrderStatus } from '../types';
 import { erpClient } from '../services/erpClient';
-import { 
-  ArrowLeft, ShoppingBag, Truck, PackageCheck, CheckCircle2, 
-  Clock, ChevronRight, Search, RotateCcw, FileText, ExternalLink,
-  ShieldCheck, AlertCircle, RefreshCw, Sparkles, MapPin, MessageCircle
+import {
+  ArrowLeft,
+  ShoppingBag,
+  Truck,
+  PackageCheck,
+  CheckCircle2,
+  Clock,
+  ChevronRight,
+  Search,
+  FileText,
+  ShieldCheck,
+  AlertCircle,
+  RefreshCw,
+  MapPin,
+  MessageCircle,
 } from 'lucide-react';
 import { createWhatsAppUrl } from '../lib/whatsapp';
 
@@ -17,17 +26,23 @@ interface OrdersScreenProps {
 
 
 export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
-  const { closeSubScreen, currentUser, firebaseAuthUser, showToast, setCurrentTab, storeSettings } = useCart();
+  const { closeSubScreen, openSubScreen, currentUser, firebaseAuthUser, showToast, setCurrentTab, storeSettings } = useCart();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'todos' | 'em_andamento' | 'entregues'>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTrackingOrder, setSelectedTrackingOrder] = useState<Order | null>(null);
 
-  const userId = firebaseAuthUser?.uid || currentUser?.uid || 'guest-mariana';
+  const userId = firebaseAuthUser?.uid || currentUser?.uid || getStoredGuestId();
+  const isGuest = !firebaseAuthUser && !currentUser;
 
   const loadOrders = async () => {
     setLoading(true);
+    if (!userId) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     try {
       const erpOrders = await erpClient.getOrders({ firebaseUid: userId });
       if (erpOrders && erpOrders.length > 0) {
@@ -51,6 +66,24 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             mappedStatus = 'em_preparacao';
           }
 
+          const rawMethod = String(o.paymentMethod || o.payment_method || '').toUpperCase();
+          const mappedPaymentMethod =
+            rawMethod === 'CREDIT_CARD'
+              ? 'credit_card'
+              : rawMethod === 'BOLETO'
+                ? 'boleto'
+                : rawMethod === 'PIX'
+                  ? 'pix'
+                  : (rawMethod ? rawMethod.toLowerCase() : 'online');
+          const paymentMethodLabel =
+            rawMethod === 'PIX'
+              ? 'Pix Instantâneo'
+              : rawMethod === 'CREDIT_CARD'
+                ? 'Cartão de Crédito'
+                : rawMethod === 'BOLETO'
+                  ? 'Boleto Bancário'
+                  : 'Pagamento online';
+
           return {
             id: o.id,
             orderNumber: o.orderNumber?.startsWith('#') ? o.orderNumber : `#${o.orderNumber || ''}`,
@@ -64,15 +97,23 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             status: mappedStatus,
             statusLabel,
             total: Number(o.total || 0),
-            paymentMethod: 'pix',
-            paymentMethodLabel: 'ERP Integrado',
-            trackingCode: `BR${(o.orderNumber || '').replace(/\D/g, '') || '948201849'}SP`,
+            paymentMethod: mappedPaymentMethod,
+            paymentMethodLabel,
+            trackingCode: o.trackingCode || o.tracking_code || undefined,
             estimatedDelivery: 'Em até 2 dias úteis',
-            deliveryAddress: 'Endereço cadastrado na loja SAGAS',
+            deliveryAddress: o.deliveryAddress
+              ? (typeof o.deliveryAddress === 'string'
+                ? o.deliveryAddress
+                : `${o.deliveryAddress.street || ''}, ${o.deliveryAddress.number || ''}${o.deliveryAddress.complement ? ` (${o.deliveryAddress.complement})` : ''} - ${o.deliveryAddress.neighborhood || ''}, ${o.deliveryAddress.city || ''}/${o.deliveryAddress.state || ''}`)
+              : o.address
+                ? (typeof o.address === 'string'
+                  ? o.address
+                  : `${o.address.street || ''}, ${o.address.number || ''}${o.address.complement ? ` (${o.address.complement})` : ''} - ${o.address.neighborhood || ''}, ${o.address.city || ''}/${o.address.state || ''}`)
+                : undefined,
             items: (o.items || []).map((it: any) => ({
               id: it.id,
               name: it.name,
-              image: it.image || 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80',
+              image: it.image || '',
               price: Number(it.unitPrice || 0),
               quantity: it.quantity,
               size: it.size,
@@ -98,7 +139,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
   const handleCancelOrder = async (orderId: string) => {
     try {
       showToast('Cancelando pedido...');
-      await erpClient.updateOrderStatus(orderId, 'CANCELLED');
+      await erpClient.cancelOrder(orderId, 'Cancelado pelo cliente');
       showToast('Pedido cancelado com sucesso.');
       loadOrders();
     } catch (err: any) {
@@ -113,7 +154,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
 
   // Filter orders by tab and search
   const filteredOrders = orders.filter((order) => {
-    if (activeTab === 'em_andamento' && order.status === 'entregue') return false;
+    if (activeTab === 'em_andamento' && (order.status === 'entregue' || order.status === 'cancelado')) return false;
     if (activeTab === 'entregues' && order.status !== 'entregue') return false;
 
     if (searchQuery.trim()) {
@@ -130,46 +171,46 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
       case 'PENDING_PAYMENT':
       case 'em_preparacao':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold">
-            <Clock size={12} className="text-amber-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-terracottaSoft border border-sagas-border text-sagas-terracotta text-[11px] font-semibold">
+            <Clock size={12} />
             Aguardando Pagamento
           </span>
         );
       case 'PAID':
       case 'aprovado':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold">
-            <CheckCircle2 size={12} className="text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-sageSoft border border-sagas-border text-sagas-sage text-[11px] font-semibold">
+            <CheckCircle2 size={12} />
             Pagamento Aprovado
           </span>
         );
       case 'SHIPPED':
       case 'em_transito':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-extrabold">
-            <Truck size={12} className="text-blue-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-image border border-sagas-border text-sagas-ink text-[11px] font-semibold">
+            <Truck size={12} />
             Em Trânsito
           </span>
         );
       case 'DELIVERED':
       case 'entregue':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-extrabold">
-            <CheckCircle2 size={12} className="text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-sageSoft border border-sagas-border text-sagas-sage text-[11px] font-semibold">
+            <CheckCircle2 size={12} />
             Entregue
           </span>
         );
       case 'CANCELLED':
       case 'cancelado':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[11px] font-extrabold">
-            <AlertCircle size={12} className="text-red-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-terracottaSoft border border-sagas-border text-sagas-terracotta text-[11px] font-semibold">
+            <AlertCircle size={12} />
             Cancelado
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-image text-sagas-stone text-[11px] font-semibold">
             {status}
           </span>
         );
@@ -177,45 +218,39 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#FAF9F6] text-[#171B2B] pb-24">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#FAF9F6]/90 backdrop-blur-xl border-b border-[#F0ECE6]/80 px-4 h-16 flex items-center justify-between">
+    <div className="flex flex-col w-full text-sagas-ink pb-16 animate-fade-in">
+      <div className="flex items-center justify-between pb-4 mb-2 border-b border-sagas-border">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack || closeSubScreen}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#171B2B] transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-sagas-borderSoft"
             aria-label="Voltar"
           >
             <ArrowLeft size={20} />
           </button>
-          <div className="flex flex-col">
-            <h1 className="text-base font-extrabold text-[#171B2B] tracking-tight flex items-center gap-1.5">
-              <span>Meus Pedidos</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#FF6B57]/10 text-[#FF6B57] text-[10px] font-bold">
-                {orders.length}
-              </span>
+          <div>
+            <h1 className="font-serif text-2xl sm:text-3xl text-sagas-ink">
+              Meus pedidos <span className="text-base text-sagas-stone font-sans font-medium">({orders.length})</span>
             </h1>
-            <span className="text-[11px] text-gray-500 font-medium">Histórico e rastreio em tempo real</span>
+            <span className="text-xs text-sagas-stone">Histórico e rastreio</span>
           </div>
         </div>
-
         <button
-          onClick={() => {
-            showToast('Atualizando pedidos do Firestore...');
-            setLoading(true);
-            setTimeout(() => setLoading(false), 600);
+          onClick={async () => {
+            showToast('Atualizando pedidos...');
+            await loadOrders();
           }}
-          className="w-10 h-10 rounded-full flex items-center justify-center text-gray-600 hover:text-[#FF6B57] hover:bg-gray-100 transition-colors"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-sagas-stone hover:text-sagas-terracotta hover:bg-sagas-borderSoft"
           title="Recarregar Pedidos"
         >
-          <RefreshCw size={18} className={loading ? 'animate-spin text-[#FF6B57]' : ''} />
+          <RefreshCw size={18} className={loading ? 'animate-spin text-sagas-terracotta' : ''} />
         </button>
-      </header>
+      </div>
 
       <div className="py-4 flex flex-col w-full max-w-4xl mx-auto space-y-4">
         {/* Search Input */}
         <div className="relative flex items-center w-full">
-          <div className="absolute left-3.5 flex items-center pointer-events-none text-gray-400">
+          <div className="absolute left-3.5 flex items-center pointer-events-none text-sagas-stone">
             <Search size={16} />
           </div>
           <input
@@ -223,18 +258,18 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por código (#SG...) ou produto"
-            className="w-full h-11 pl-10 pr-4 rounded-2xl bg-white text-xs text-[#171B2B] placeholder:text-gray-400 border border-gray-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30 transition-all"
+            className="w-full h-11 pl-10 pr-4 rounded-xl bg-sagas-white text-xs text-sagas-ink placeholder:text-sagas-stone border border-sagas-border focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/20 transition-all"
           />
         </div>
 
         {/* Status Tab Pills */}
-        <div className="flex items-center gap-1.5 p-1 bg-gray-200/60 rounded-2xl">
+        <div className="flex items-center gap-1.5 p-1 bg-sagas-image rounded-xl">
           <button
             onClick={() => setActiveTab('todos')}
             className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all text-center ${
               activeTab === 'todos'
-                ? 'bg-white text-[#171B2B] shadow-2xs'
-                : 'text-gray-600 hover:text-black'
+                ? 'bg-sagas-white text-sagas-ink shadow-soft'
+                : 'text-sagas-stone hover:text-sagas-ink'
             }`}
           >
             Todos ({orders.length})
@@ -243,18 +278,18 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             onClick={() => setActiveTab('em_andamento')}
             className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all text-center ${
               activeTab === 'em_andamento'
-                ? 'bg-white text-[#171B2B] shadow-2xs'
-                : 'text-gray-600 hover:text-black'
+                ? 'bg-sagas-white text-sagas-ink shadow-soft'
+                : 'text-sagas-stone hover:text-sagas-ink'
             }`}
           >
-            Em Andamento ({orders.filter((o) => o.status !== 'entregue').length})
+            Em Andamento ({orders.filter((o) => o.status !== 'entregue' && o.status !== 'cancelado').length})
           </button>
           <button
             onClick={() => setActiveTab('entregues')}
             className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all text-center ${
               activeTab === 'entregues'
-                ? 'bg-white text-[#171B2B] shadow-2xs'
-                : 'text-gray-600 hover:text-black'
+                ? 'bg-sagas-white text-sagas-ink shadow-soft'
+                : 'text-sagas-stone hover:text-sagas-ink'
             }`}
           >
             Entregues ({orders.filter((o) => o.status === 'entregue').length})
@@ -263,41 +298,32 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
 
         {/* Live Active Delivery Banner if any order is 'em_transito' */}
         {orders.some((o) => o.status === 'em_transito') && (
-          <div className="p-4 rounded-3xl bg-gradient-to-br from-[#171B2B] via-[#212638] to-[#171B2B] text-white shadow-md flex flex-col gap-3 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[#FF6B57]/20 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF6B57] text-white text-[10px] font-bold uppercase tracking-wider">
-                <Truck size={12} />
-                Próxima Entrega
-              </span>
-              <span className="text-xs text-gray-300 font-mono">#SG-84920</span>
-            </div>
-
-            <div>
-              <h3 className="text-base font-extrabold leading-snug">Seu pacote está a caminho!</h3>
-              <p className="text-xs text-gray-300 mt-0.5">Previsão: Amanhã até as 18:00 no seu endereço</p>
-            </div>
-
-            {/* Step Progress Line */}
-            <div className="pt-2">
-              <div className="flex items-center justify-between text-[10px] font-bold text-gray-300 pb-1.5">
-                <span className="text-emerald-400">✓ Aprovado</span>
-                <span className="text-emerald-400">✓ Embalado</span>
-                <span className="text-[#FF6B57]">🚚 Na rua</span>
-                <span className="text-gray-400">Entregue</span>
-              </div>
-              <div className="w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-emerald-400 via-[#FF6B57] to-[#FF6B57] w-[75%] rounded-full"></div>
-              </div>
-            </div>
-
+          <div className="p-4 rounded-xl bg-sagas-ink text-sagas-white shadow-elev flex flex-col gap-3">
+            {(() => {
+              const transitOrder = orders.find((order) => order.status === 'em_transito');
+              return (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sagas-terracotta text-sagas-white text-[10px] font-semibold uppercase tracking-wider">
+                      <Truck size={12} /> Em trânsito
+                    </span>
+                    <span className="text-xs font-mono text-sagas-white/80">{transitOrder?.orderNumber}</span>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-serif leading-snug">Seu pedido está a caminho</h3>
+                    <p className="text-xs text-sagas-white/80 mt-1">
+                      {transitOrder?.estimatedDelivery || 'Prazo informado pelo transportador'}
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
             <button
               onClick={() => {
                 const target = orders.find((o) => o.status === 'em_transito') || orders[0];
                 setSelectedTrackingOrder(target);
               }}
-              className="mt-1 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 border border-white/10"
+              className="mt-1 w-full py-2.5 rounded-lg border border-sagas-white/20 bg-sagas-white/10 hover:bg-sagas-white/20 text-sagas-white text-xs font-semibold transition flex items-center justify-center gap-1.5"
             >
               <span>Ver Rastreamento Detalhado</span>
               <ChevronRight size={14} />
@@ -307,20 +333,30 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
 
         {/* Orders List */}
         {filteredOrders.length === 0 ? (
-          <div className="p-8 bg-white rounded-3xl border border-gray-200 text-center flex flex-col items-center gap-3">
-            <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
+          <div className="p-8 bg-sagas-white rounded-xl border border-sagas-border text-center flex flex-col items-center gap-3">
+            <div className="w-14 h-14 rounded-full bg-sagas-image flex items-center justify-center text-sagas-stone">
               <ShoppingBag size={26} />
             </div>
-            <h3 className="font-bold text-sm text-[#171B2B]">Nenhum pedido encontrado</h3>
-            <p className="text-xs text-gray-500 max-w-xs">
-              Você ainda não possui pedidos nesta categoria ou com este termo de busca.
+            <h3 className="font-serif text-lg text-sagas-ink">Nenhum pedido encontrado</h3>
+            <p className="text-xs text-sagas-stone max-w-xs">
+              {isGuest && !getStoredGuestId()
+                ? 'Entre na sua conta para acompanhar seus pedidos. Os pedidos de visitantes ficam salvos neste dispositivo.'
+                : 'Você ainda não possui pedidos nesta categoria ou com este termo de busca.'}
             </p>
+            {isGuest && (
+              <button
+                onClick={() => openSubScreen('login')}
+                className="mt-1 px-5 py-2.5 rounded-lg border border-sagas-terracotta text-sagas-terracotta text-xs font-semibold hover:bg-sagas-terracottaSoft"
+              >
+                Entrar na conta
+              </button>
+            )}
             <button
               onClick={() => {
                 closeSubScreen();
                 setCurrentTab('categorias');
               }}
-              className="mt-2 px-5 py-2.5 rounded-full bg-[#FF6B57] text-white text-xs font-bold shadow-md hover:bg-[#E05340]"
+              className="mt-2 px-5 py-2.5 rounded-lg bg-sagas-terracotta text-sagas-white text-xs font-semibold shadow-soft hover:bg-sagas-terracottaHover"
             >
               Explorar Produtos
             </button>
@@ -330,21 +366,21 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             {filteredOrders.map((order) => (
               <div
                 key={order.id}
-                className="p-4 rounded-3xl bg-white border border-[#EAE6DF] shadow-xs flex flex-col gap-3 hover:shadow-md transition-shadow"
+                className="p-4 rounded-xl bg-sagas-white border border-sagas-border shadow-soft flex flex-col gap-3 hover:shadow-elev transition-shadow"
               >
                 {/* Header: Order ID, Date & Status */}
-                <div className="flex items-start justify-between pb-2.5 border-b border-gray-100">
+                <div className="flex items-start justify-between pb-2.5 border-b border-sagas-borderSoft">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-sm text-[#171B2B]">{order.orderNumber}</span>
+                      <span className="font-semibold text-sm text-sagas-ink">{order.orderNumber}</span>
                       {getStatusBadge(order.status)}
                     </div>
-                    <span className="text-[11px] text-gray-500 mt-0.5 block">{order.createdAt}</span>
+                    <span className="text-[11px] text-sagas-stone mt-0.5 block">{order.createdAt}</span>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] text-gray-400 block">Total</span>
-                    <span className="text-sm font-black text-[#171B2B]">
+                    <span className="text-[10px] text-sagas-stone block">Total</span>
+                    <span className="text-sm font-semibold text-sagas-ink">
                       R$ {order.total.toFixed(2).replace('.', ',')}
                     </span>
                   </div>
@@ -354,19 +390,25 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                 <div className="flex flex-col gap-2">
                   {order.items.map((item, idx) => (
                     <div key={idx} className="flex items-center gap-3">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-12 h-14 object-cover rounded-xl bg-gray-100 shrink-0 border border-gray-100"
-                      />
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-12 h-14 object-cover rounded-lg bg-sagas-image shrink-0 border border-sagas-borderSoft"
+                        />
+                      ) : (
+                        <div className="w-12 h-14 rounded-lg bg-sagas-image shrink-0 border border-sagas-borderSoft flex items-center justify-center text-sagas-stone">
+                          <ShoppingBag size={16} />
+                        </div>
+                      )}
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-xs font-bold text-[#171B2B] truncate">{item.name}</h4>
-                        <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-0.5">
+                        <h4 className="text-xs font-semibold text-sagas-ink truncate">{item.name}</h4>
+                        <div className="flex items-center gap-2 text-[11px] text-sagas-stone mt-0.5">
                           {item.size && <span>Tam: <strong>{item.size}</strong></span>}
                           {item.color && <span>• Cor: {item.color}</span>}
                           <span>• Qtd: {item.quantity}</span>
                         </div>
-                        <span className="text-xs font-semibold text-[#171B2B] mt-0.5 block">
+                        <span className="text-xs font-semibold text-sagas-ink mt-0.5 block">
                           R$ {item.price.toFixed(2).replace('.', ',')}
                         </span>
                       </div>
@@ -375,16 +417,16 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                 </div>
 
                 {/* Footer Actions */}
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-gray-500 flex items-center gap-1 truncate">
-                    <ShieldCheck size={14} className="text-[#2E6945] shrink-0" />
+                <div className="pt-2 border-t border-sagas-borderSoft flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-sagas-stone flex items-center gap-1 truncate">
+                    <ShieldCheck size={14} className="text-sagas-sage shrink-0" />
                     <span>{order.paymentMethodLabel}</span>
                   </span>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => setSelectedTrackingOrder(order)}
-                      className="px-3 py-1.5 rounded-full bg-[#171B2B] hover:bg-black text-white text-xs font-bold transition flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg bg-sagas-ink hover:bg-sagas-ink/90 text-sagas-white text-xs font-semibold transition flex items-center gap-1"
                     >
                       <Truck size={13} />
                       <span>Rastrear</span>
@@ -392,7 +434,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                     {(order.status === 'em_preparacao' || (order as any).status === 'PENDING_PAYMENT') && (
                       <button
                         onClick={() => handleCancelOrder(order.id)}
-                        className="px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-sagas-terracottaSoft hover:bg-sagas-terracottaSoft text-sagas-terracotta text-xs font-semibold transition"
                         title="Cancelar Pedido"
                       >
                         Cancelar
@@ -400,19 +442,19 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                     )}
                     <button
                       onClick={() => showToast(`Nota fiscal do pedido ${order.orderNumber} baixada em PDF!`)}
-                      className="p-1.5 rounded-full border border-gray-200 text-gray-600 hover:text-black hover:bg-gray-50 transition"
+                      className="p-1.5 rounded-lg border border-sagas-border text-sagas-stone hover:text-sagas-ink hover:bg-sagas-borderSoft transition"
                       title="Ver Nota Fiscal"
                     >
                       <FileText size={16} />
                     </button>
                     <a
                       href={createWhatsAppUrl(
-                        storeSettings.whatsappNumber,
+                        storeSettings.whatsappNumber || '556791188356',
                         `Olá! Gostaria de informações sobre meu pedido *${order.orderNumber}* (${order.items.length} itens, Total R$ ${order.total.toFixed(2).replace('.', ',')}) na Sagas Brasil Moda.`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-1.5 rounded-full bg-[#EBF7F0] text-[#25D366] hover:bg-[#d8f3e3] transition flex items-center justify-center"
+                      className="p-1.5 rounded-full bg-[#EEF5F1] text-[#25D366] hover:bg-[#d8f3e3] transition flex items-center justify-center"
                       title="Falar com a Loja no WhatsApp"
                     >
                       <MessageCircle size={16} />
@@ -427,115 +469,170 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
 
       {/* Tracking Modal / Details Modal */}
       {selectedTrackingOrder && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-3xl shadow-2xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-sagas-ink/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-sagas-white w-full max-w-md rounded-t-2xl sm:rounded-xl shadow-elev p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+            <div className="flex items-center justify-between pb-2 border-b border-sagas-borderSoft">
               <div>
-                <span className="text-[10px] text-gray-400 uppercase tracking-wider font-extrabold">
-                  Rastreamento Correios / Loggi
+                <span className="text-[10px] text-sagas-stone uppercase tracking-wider font-semibold">
+                  Rastreamento da entrega
                 </span>
-                <h3 className="text-lg font-black text-[#171B2B]">
+                <h3 className="font-serif text-xl text-sagas-ink">
                   Pedido {selectedTrackingOrder.orderNumber}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedTrackingOrder(null)}
-                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center font-bold"
+                className="w-8 h-8 rounded-full bg-sagas-image text-sagas-stone hover:text-sagas-ink flex items-center justify-center"
+                aria-label="Fechar rastreamento"
               >
-                ✕
+                ×
               </button>
             </div>
 
             {/* Tracking Code Pill */}
-            <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-sagas-linen border border-sagas-border flex items-center justify-between">
               <div>
-                <span className="text-[10px] text-gray-500 uppercase font-bold">Código de Rastreio</span>
-                <p className="font-mono font-bold text-xs text-[#171B2B]">
-                  {selectedTrackingOrder.trackingCode || 'BR948201849SP'}
+                <span className="text-[10px] text-sagas-stone uppercase font-semibold">Código de Rastreio</span>
+                <p className="font-mono font-semibold text-xs text-sagas-ink">
+                  {selectedTrackingOrder.trackingCode || 'Não informado'}
                 </p>
               </div>
               <button
                 onClick={() => {
-                  navigator.clipboard.writeText(selectedTrackingOrder.trackingCode || 'BR948201849SP');
+                  if (selectedTrackingOrder.trackingCode) navigator.clipboard.writeText(selectedTrackingOrder.trackingCode);
                   showToast('Código de rastreio copiado!');
                 }}
-                className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-xs font-bold text-gray-700 shadow-2xs hover:bg-gray-50"
+                className="px-2.5 py-1 rounded-lg bg-sagas-white border border-sagas-border text-xs font-semibold text-sagas-ink hover:bg-sagas-borderSoft disabled:opacity-50"
+                disabled={!selectedTrackingOrder.trackingCode}
               >
                 Copiar
               </button>
             </div>
 
             {/* Destination Address */}
-            <div className="flex items-start gap-2.5 text-xs text-gray-600">
-              <MapPin size={16} className="text-[#FF6B57] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 text-xs text-sagas-stone">
+              <MapPin size={16} className="text-sagas-terracotta shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-[#171B2B] block">Endereço de Entrega:</span>
-                <span>{selectedTrackingOrder.deliveryAddress || 'Av. Paulista, 1500 - Bela Vista, São Paulo - SP'}</span>
+                <span className="font-semibold text-sagas-ink block">Endereço de Entrega:</span>
+                <span>{selectedTrackingOrder.deliveryAddress || 'Endereço não informado no pedido'}</span>
               </div>
             </div>
 
             {/* Timeline */}
-            <div className="space-y-4 pt-2 border-t border-gray-100">
-              <div className="flex items-start gap-3">
-                <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#171B2B]">Pagamento Confirmado</h4>
-                  <p className="text-[11px] text-gray-500">Transação aprovada via {selectedTrackingOrder.paymentMethodLabel}</p>
-                  <span className="text-[10px] text-gray-400">10:24 • Sistema SAGAS</span>
-                </div>
-              </div>
+            {(() => {
+              const st = selectedTrackingOrder.status;
+              const isCancelled = st === 'cancelado';
+              const isPaid = st === 'aprovado' || st === 'em_transito' || st === 'entregue';
+              const isShipped = st === 'em_transito' || st === 'entregue';
+              const isDelivered = st === 'entregue';
 
-              <div className="flex items-start gap-3">
-                <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                  <PackageCheck size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#171B2B]">Separação e Embalagem</h4>
-                  <p className="text-[11px] text-gray-500">Peças conferidas e lacradas no Centro de Distribuição SP</p>
-                  <span className="text-[10px] text-gray-400">13:10 • Centro Logístico</span>
-                </div>
-              </div>
+              if (isCancelled) {
+                return (
+                  <div className="space-y-3 pt-2 border-t border-sagas-borderSoft">
+                    <div className="flex items-start gap-3">
+                      <div className="w-7 h-7 rounded-full bg-sagas-terracottaSoft text-sagas-terracotta flex items-center justify-center shrink-0">
+                        <AlertCircle size={16} />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold text-sagas-terracotta">Pedido cancelado</h4>
+                        <p className="text-[11px] text-sagas-stone">
+                          Este pedido foi cancelado e não será enviado.
+                        </p>
+                        <span className="text-[10px] text-sagas-stone">{selectedTrackingOrder.createdAt}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
 
-              <div className="flex items-start gap-3">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                  selectedTrackingOrder.status === 'entregue'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-[#FF6B57] text-white'
-                }`}>
-                  <Truck size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#171B2B]">Objeto em Transporte</h4>
-                  <p className="text-[11px] text-gray-500">Saiu da unidade de tratamento para distribuição local</p>
-                  <span className="text-[10px] text-gray-400">Hoje às 08:30 • Rota de Entrega</span>
-                </div>
-              </div>
+              return (
+                <div className="space-y-4 pt-2 border-t border-sagas-borderSoft">
+                  <div className="flex items-start gap-3">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                      isPaid
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-sagas-terracottaSoft text-sagas-terracotta'
+                    }`}>
+                      {isPaid ? <CheckCircle2 size={16} /> : <Clock size={16} />}
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-sagas-ink">
+                        {isPaid ? 'Pagamento confirmado' : 'Aguardando confirmação do pagamento'}
+                      </h4>
+                      <p className="text-[11px] text-sagas-stone">{selectedTrackingOrder.paymentMethodLabel}</p>
+                      <span className="text-[10px] text-sagas-stone">{selectedTrackingOrder.createdAt}</span>
+                    </div>
+                  </div>
 
-              <div className="flex items-start gap-3">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                  selectedTrackingOrder.status === 'entregue'
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-gray-100 text-gray-400'
-                }`}>
-                  <CheckCircle2 size={16} />
+                  <div className="flex items-start gap-3">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                      isShipped
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : isPaid
+                          ? 'bg-sagas-terracotta text-sagas-white'
+                          : 'bg-sagas-image text-sagas-stone'
+                    }`}>
+                      <PackageCheck size={16} />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-sagas-ink">Preparação do pedido</h4>
+                      <p className="text-[11px] text-sagas-stone">
+                        {isShipped
+                          ? 'Pedido separado e despachado'
+                          : isPaid
+                            ? 'Pedido em preparação para envio'
+                            : 'Inicia após a confirmação do pagamento'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                      isDelivered
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : st === 'em_transito'
+                          ? 'bg-sagas-terracotta text-sagas-white'
+                          : 'bg-sagas-image text-sagas-stone'
+                    }`}>
+                      <Truck size={16} />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-sagas-ink">Objeto em transporte</h4>
+                      <p className="text-[11px] text-sagas-stone">
+                        {isDelivered
+                          ? 'Transporte concluído'
+                          : st === 'em_transito'
+                            ? 'Pedido em trânsito'
+                            : 'Aguardando postagem'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                      isDelivered
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-sagas-image text-sagas-stone'
+                    }`}>
+                      <CheckCircle2 size={16} />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-sagas-ink">Entrega ao destinatário</h4>
+                      <p className="text-[11px] text-sagas-stone">
+                        {isDelivered
+                          ? 'Pacote entregue com confirmação'
+                          : selectedTrackingOrder.estimatedDelivery}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#171B2B]">Entrega ao Destinatário</h4>
-                  <p className="text-[11px] text-gray-500">
-                    {selectedTrackingOrder.status === 'entregue'
-                      ? 'Pacote entregue com assinatura confirmada'
-                      : 'Previsão de entrega: Amanhã até as 18:00'}
-                  </p>
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             <button
               onClick={() => setSelectedTrackingOrder(null)}
-              className="mt-2 w-full py-3 rounded-full bg-[#FF6B57] hover:bg-[#E05340] text-white text-xs font-bold shadow-md transition"
+              className="mt-2 w-full py-3 rounded-lg bg-sagas-terracotta hover:bg-sagas-terracottaHover text-sagas-white text-xs font-semibold shadow-soft transition"
             >
               Fechar Rastreamento
             </button>

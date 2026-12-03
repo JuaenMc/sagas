@@ -1,36 +1,48 @@
 import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
-import { 
-  Search, ShoppingBag, Heart, User, Menu, X, ArrowLeft, 
-  Flame, Layers, ChevronRight, LogIn, Sparkles, MapPin, PackageCheck
+import {
+  Search,
+  ShoppingBag,
+  Heart,
+  User,
+  Menu,
+  X,
+  ArrowLeft,
+  ChevronRight,
+  MapPin,
+  PackageCheck,
+  Flame,
+  Layers,
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
-  const { 
-    cart, 
-    favorites, 
-    currentTab, 
-    setCurrentTab, 
-    subScreen, 
-    closeSubScreen, 
+  const {
+    cart,
+    favorites,
+    currentTab,
+    setCurrentTab,
+    subScreen,
+    closeSubScreen,
     openSubScreen,
-    selectedProduct, 
+    selectedProduct,
     closeProductDetail,
-    currentUser, 
+    currentUser,
     firebaseAuthUser,
     searchQuery,
     setSearchQuery,
-    total
+    total,
   } = useCart();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   const totalCartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const isLoggedIn = Boolean(currentUser || firebaseAuthUser);
 
   const handleLogoClick = () => {
     if (selectedProduct) closeProductDetail();
     if (subScreen !== 'none') closeSubScreen();
+    setSearchQuery('');
     setCurrentTab('home');
     setIsMobileMenuOpen(false);
   };
@@ -48,37 +60,64 @@ export const Header: React.FC = () => {
     if (selectedProduct) closeProductDetail();
     if (subScreen !== 'none') closeSubScreen();
     if (currentTab !== 'home' && currentTab !== 'categorias') {
-      setCurrentTab('home');
+      setCurrentTab('categorias');
     }
   };
 
+  const goToAccount = () => {
+    if (selectedProduct) closeProductDetail();
+    if (subScreen !== 'none') closeSubScreen();
+    if (isLoggedIn) {
+      setCurrentTab('perfil');
+    } else {
+      openSubScreen('login');
+    }
+  };
+
+  const navLinkClass =
+    'text-xs font-bold text-[#2D3142] hover:text-[#FF6B5B] transition-colors py-1 whitespace-nowrap';
+
   return (
     <>
-    
-      
+      {/* TOPBAR — faixa escura --neutral */}
+      <div className="w-full bg-[#2D3142] text-white">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
+          <span className="text-white/95">
+            Frete Grátis acima de R$149 • Combo 3 por R$100
+          </span>
+          <div className="flex items-center gap-2 text-white/90">
+            <span>Parcele em até 6x s/ juros</span>
+            <span className="opacity-40">•</span>
+            <button
+              type="button"
+              onClick={goToAccount}
+              className="font-bold text-[#F4A26B] hover:text-white transition-colors"
+            >
+              {isLoggedIn ? currentUser?.displayName?.split(' ')[0] || 'Minha Conta' : 'Entrar'}
+            </button>
+          </div>
+        </div>
+      </div>
 
-      {/* Main Responsive Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAE6DF] shadow-xs">
+      {/* HEADER — fundo branco, logo SAGAS coral + pill verde BRASIL */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EDEAE4] shadow-xs">
         <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 h-16 flex items-center justify-between gap-3">
-          
-          {/* Left: Mobile Hamburger & Brand Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#171B2B] transition-colors"
+              className="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-full hover:bg-[#FAF9F6] text-[#2D3142] transition-colors"
               aria-label="Menu"
             >
               {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
 
-            {/* Back button if in subScreen or product detail */}
             {(selectedProduct || subScreen !== 'none') && (
               <button
                 onClick={() => {
                   if (selectedProduct) closeProductDetail();
                   else closeSubScreen();
                 }}
-                className="hidden sm:flex items-center gap-1 text-xs font-bold text-gray-600 hover:text-[#171B2B] p-1.5 rounded-lg hover:bg-gray-100 transition mr-1"
+                className="hidden sm:flex items-center gap-1 text-xs font-bold text-[#6B7280] hover:text-[#2D3142] px-2.5 py-1.5 rounded-full hover:bg-[#FAF9F6] transition mr-1"
                 title="Voltar"
               >
                 <ArrowLeft size={16} />
@@ -86,87 +125,79 @@ export const Header: React.FC = () => {
               </button>
             )}
 
-            <button 
+            <button
               onClick={handleLogoClick}
-              className="flex items-center gap-1.5 focus:outline-none group text-left"
+              className="flex items-center gap-1.5 focus:outline-none group text-left shrink-0"
             >
-              <span className="text-2xl font-black tracking-tighter text-[#FF6B57] group-hover:opacity-90 transition-opacity">
+              <span className="text-2xl font-extrabold tracking-tight text-[#FF6B5B] group-hover:text-[#E4602C] transition-colors">
                 SAGAS
               </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-[#BFEDD1] text-[#254F3A] uppercase tracking-wider">
-                Brasil
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#EAF4E4] text-[#254F3A] border border-[#A8C686]/40 uppercase tracking-wider">
+                BRASIL
               </span>
             </button>
 
-            {/* Desktop Navigation Category Links */}
-            <nav className="hidden lg:flex items-center gap-5 ml-6 text-xs font-bold text-[#171B2B]">
-              <button 
+            <nav className="hidden lg:flex items-center gap-4 xl:gap-5 ml-5">
+              <button
                 onClick={() => {
                   if (selectedProduct) closeProductDetail();
                   if (subScreen !== 'none') closeSubScreen();
+                  setSearchQuery('');
                   setCurrentTab('home');
                 }}
-                className={`hover:text-[#FF6B57] transition py-1 ${currentTab === 'home' && !selectedProduct && subScreen === 'none' ? 'text-[#FF6B57] border-b-2 border-[#FF6B57]' : ''}`}
+                className={`${navLinkClass} ${
+                  currentTab === 'home' && !selectedProduct && subScreen === 'none'
+                    ? 'text-[#FF6B5B] border-b-2 border-[#FF6B5B]'
+                    : ''
+                }`}
               >
                 Início
               </button>
-              <button 
-                onClick={() => handleCategoryClick('Feminino')}
-                className="hover:text-[#FF6B57] transition py-1"
-              >
+              <button onClick={() => handleCategoryClick('Feminino')} className={navLinkClass}>
                 Feminino
               </button>
-              <button 
-                onClick={() => handleCategoryClick('Infantil')}
-                className="hover:text-[#FF6B57] transition py-1"
-              >
+              <button onClick={() => handleCategoryClick('Infantil')} className={navLinkClass}>
                 Infantil
               </button>
-              <button 
-                onClick={() => handleCategoryClick('Vestido')}
-                className="hover:text-[#FF6B57] transition py-1"
-              >
+              <button onClick={() => handleCategoryClick('Vestido')} className={navLinkClass}>
                 Vestidos
               </button>
-              <button 
-                onClick={() => handleCategoryClick('Conjunto')}
-                className="hover:text-[#FF6B57] transition py-1"
-              >
+              <button onClick={() => handleCategoryClick('Conjunto')} className={navLinkClass}>
                 Conjuntos
               </button>
-              <button 
+              <button
                 onClick={() => handleCategoryClick('Combo')}
-                className="hover:text-[#FF6B57] transition py-1 inline-flex items-center gap-1 text-[#2E6945] bg-[#EBF7F0] px-2 py-0.5 rounded-full text-[11px]"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF4E4] hover:bg-[#A8C686]/30 text-[#254F3A] text-xs font-extrabold transition-colors whitespace-nowrap"
               >
-                <Layers size={12} />
+                <Layers size={13} />
                 <span>Combos 3x100</span>
               </button>
-              <button 
+              <button
                 onClick={() => handleCategoryClick('Promoção')}
-                className="hover:text-[#FF6B57] transition py-1 inline-flex items-center gap-1 text-[#FF6B57]"
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FF6B5B] hover:text-[#E4602C] transition-colors whitespace-nowrap"
               >
-                <Flame size={13} className="fill-[#FF6B57]" />
+                <Flame size={13} />
                 <span>Ofertas</span>
               </button>
             </nav>
           </div>
 
-          {/* Center: Search Bar (Desktop & Tablet) */}
-          <div className="hidden sm:flex relative flex-1 max-w-md mx-2 lg:mx-6">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-              <Search size={17} />
+          {/* Busca rounded-full */}
+          <div className="hidden sm:flex relative flex-1 max-w-md mx-2 lg:mx-4">
+            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#6B7280]">
+              <Search size={16} />
             </div>
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Buscar vestidos, conjuntos, infantil, tricôs..."
-              className="w-full h-10 pl-10 pr-9 rounded-full bg-[#F3F2FF]/50 hover:bg-[#F3F2FF]/80 focus:bg-white text-[#171B2B] placeholder:text-gray-400 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30 border border-[#EAE6DF] transition-all"
+              placeholder="Buscar vestidos, conjuntos, infantil..."
+              className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF9F6] hover:bg-[#F4F1EC] focus:bg-white text-[#2D3142] placeholder:text-[#6B7280] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4] transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#EDEAE4] hover:bg-[#FF6B5B] hover:text-white text-[#6B7280] flex items-center justify-center transition"
                 title="Limpar busca"
               >
                 <X size={12} />
@@ -174,92 +205,85 @@ export const Header: React.FC = () => {
             )}
           </div>
 
-          {/* Right: Quick Action Icons */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Mobile search toggle */}
+          {/* Ícones: busca mobile, favoritos, sacola, conta */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-              className="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 transition"
+              className="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#2D3142] hover:bg-[#FAF9F6] transition"
               aria-label="Abrir busca"
             >
               <Search size={19} />
             </button>
 
-            {/* Wishlist / Favoritos */}
             <button
               onClick={() => {
                 if (selectedProduct) closeProductDetail();
                 if (subScreen !== 'none') closeSubScreen();
                 setCurrentTab('favoritos');
               }}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-gray-700 hover:text-[#FF6B57] hover:bg-gray-100 relative transition-all active:scale-95"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#2D3142] hover:text-[#FF6B5B] hover:bg-[#FFF1EE] relative transition-all"
               aria-label="Favoritos"
               title="Favoritos"
             >
-              <Heart size={20} className={favorites.length > 0 ? 'text-[#FF6B57] fill-[#FF6B57]' : ''} />
+              <Heart
+                size={20}
+                className={favorites.length > 0 ? 'text-[#FF6B5B] fill-[#FF6B5B]' : ''}
+              />
               {favorites.length > 0 && (
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#FF6B57] ring-2 ring-white"></span>
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-[#FF6B5B] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs">
+                  {favorites.length}
+                </span>
               )}
             </button>
 
-            {/* Cart / Sacola */}
             <button
               onClick={() => {
                 if (selectedProduct) closeProductDetail();
                 if (subScreen !== 'none') closeSubScreen();
                 setCurrentTab('carrinho');
               }}
-              className="flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3 rounded-full hover:bg-gray-100 text-gray-800 transition active:scale-95 relative"
+              className="flex items-center gap-1.5 h-9 sm:h-10 px-2.5 rounded-full hover:bg-[#FFF1EE] text-[#2D3142] transition relative"
               aria-label="Sacola de Compras"
               title="Sacola de Compras"
             >
               <div className="relative">
-                <ShoppingBag size={20} className="text-[#171B2B]" />
+                <ShoppingBag size={20} />
                 {totalCartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 bg-[#FF6B57] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 bg-[#FF6B5B] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-xs">
                     {totalCartCount}
                   </span>
                 )}
               </div>
               <div className="hidden lg:flex flex-col text-left text-xs ml-1 leading-tight">
-                <span className="text-[10px] text-gray-400 font-bold uppercase">Sacola</span>
-                <span className="font-extrabold text-[#171B2B]">
+                <span className="text-[10px] text-[#6B7280] font-semibold">Sacola</span>
+                <span className="font-extrabold text-[#FF6B5B]">
                   R$ {total.toFixed(2).replace('.', ',')}
                 </span>
               </div>
             </button>
 
-            {/* User Account / Profile */}
             <button
-              onClick={() => {
-                if (firebaseAuthUser) {
-                  if (selectedProduct) closeProductDetail();
-                  if (subScreen !== 'none') closeSubScreen();
-                  setCurrentTab('perfil');
-                } else {
-                  openSubScreen('login');
-                }
-              }}
-              className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-gray-100 transition active:scale-95 text-[#171B2B]"
+              onClick={goToAccount}
+              className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full hover:bg-[#FAF9F6] transition text-[#2D3142]"
               aria-label="Conta do Usuário"
               title={currentUser?.displayName || 'Minha Conta'}
             >
               {currentUser?.photoURL ? (
-                <img 
-                  src={currentUser.photoURL} 
-                  alt="Avatar" 
-                  className="w-8 h-8 rounded-full object-cover border border-gray-200" 
+                <img
+                  src={currentUser.photoURL}
+                  alt="Avatar"
+                  className="w-8 h-8 rounded-full object-cover border-2 border-[#FF6B5B]/40"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-[#FF6B57] text-white flex items-center justify-center shadow-xs font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-[#FFF1EE] text-[#FF6B5B] flex items-center justify-center border border-[#FF6B5B]/20">
                   <User size={16} />
                 </div>
               )}
               <div className="hidden md:flex flex-col text-left leading-tight">
-                <span className="text-[10px] text-gray-400 font-bold uppercase">
-                  {firebaseAuthUser ? 'Olá,' : 'Entrar'}
+                <span className="text-[10px] text-[#6B7280] font-semibold">
+                  {isLoggedIn ? 'Olá,' : 'Entrar'}
                 </span>
-                <span className="text-xs font-extrabold text-[#171B2B] truncate max-w-[100px]">
+                <span className="text-xs font-bold text-[#2D3142] truncate max-w-[100px]">
                   {currentUser?.displayName?.split(' ')[0] || 'Minha Conta'}
                 </span>
               </div>
@@ -267,23 +291,23 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Search Expandable Bar */}
+        {/* Mobile Search Bar */}
         {isMobileSearchOpen && (
-          <div className="sm:hidden px-4 pb-3 pt-1 border-t border-gray-100 animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="sm:hidden px-4 pb-3 pt-1 border-t border-[#F4F1EC] animate-fade-in">
             <div className="relative flex items-center w-full">
-              <Search size={16} className="absolute left-3 text-gray-400 pointer-events-none" />
+              <Search size={16} className="absolute left-3.5 text-[#6B7280] pointer-events-none" />
               <input
                 type="search"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Buscar produtos, categorias..."
-                className="w-full h-10 pl-9 pr-9 rounded-full bg-[#F3F2FF]/60 text-xs text-[#171B2B] placeholder:text-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF6B57]/30 border border-[#EAE6DF]"
+                placeholder="Buscar vestidos, conjuntos, infantil..."
+                className="w-full h-10 pl-10 pr-9 rounded-full bg-[#FAF9F6] text-xs text-[#2D3142] placeholder:text-[#6B7280] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF6B5B]/30 border border-[#EDEAE4]"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 w-5 h-5 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center"
+                  className="absolute right-3 w-5 h-5 rounded-full bg-[#EDEAE4] text-[#6B7280] flex items-center justify-center"
                 >
                   <X size={12} />
                 </button>
@@ -293,140 +317,96 @@ export const Header: React.FC = () => {
         )}
       </header>
 
-      {/* Mobile Sidebar / Drawer */}
+      {/* Mobile Drawer */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+          <div
+            className="fixed inset-0 bg-[#2D3142]/50 transition-opacity"
             onClick={() => setIsMobileMenuOpen(false)}
-          ></div>
+          />
 
-          {/* Drawer Content */}
-          <aside className="relative w-4/5 max-w-sm bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto z-10 animate-in slide-in-from-left duration-200">
+          <aside className="relative w-4/5 max-w-sm bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto z-10 animate-fade-in">
             <div>
-              {/* Drawer Top */}
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-[#FAF9F6]">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl font-black text-[#FF6B57]">SAGAS</span>
-                  <span className="text-[9px] font-extrabold bg-[#BFEDD1] text-[#254F3A] px-2 py-0.5 rounded-full uppercase">
-                    Brasil
+              <div className="p-4 border-b border-[#EDEAE4] flex items-center justify-between bg-[#FAF9F6]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-2xl font-extrabold tracking-tight text-[#FF6B5B]">
+                    SAGAS
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#EAF4E4] text-[#254F3A] uppercase">
+                    BRASIL
                   </span>
                 </div>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:text-black"
+                  className="w-9 h-9 rounded-full bg-white border border-[#EDEAE4] flex items-center justify-center text-[#6B7280] hover:text-[#2D3142]"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              {/* User Greeting Box */}
-              <div className="p-4 bg-gradient-to-r from-orange-50/40 via-white to-white border-b border-gray-100 flex items-center justify-between">
+              <div className="p-4 border-b border-[#EDEAE4] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {currentUser?.photoURL ? (
-                    <img src={currentUser.photoURL} alt="Foto" className="w-10 h-10 rounded-full object-cover border" />
+                    <img
+                      src={currentUser.photoURL}
+                      alt="Foto"
+                      className="w-10 h-10 rounded-full object-cover border border-[#EDEAE4]"
+                    />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#FF6B57] text-white flex items-center justify-center font-bold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-[#FFF1EE] text-[#FF6B5B] flex items-center justify-center">
                       <User size={18} />
                     </div>
                   )}
                   <div>
-                    <h3 className="text-xs font-bold text-[#171B2B]">
+                    <h3 className="text-sm font-bold text-[#2D3142]">
                       {currentUser?.displayName || 'Visitante'}
                     </h3>
-                    <p className="text-[11px] text-gray-500">
-                      {firebaseAuthUser ? currentUser?.email : 'Faça login para salvar pedidos'}
+                    <p className="text-[11px] text-[#6B7280]">
+                      {isLoggedIn ? currentUser?.email : 'Faça login para salvar pedidos'}
                     </p>
                   </div>
                 </div>
 
-                {!firebaseAuthUser && (
+                {!isLoggedIn && (
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);
                       openSubScreen('login');
                     }}
-                    className="px-3 py-1.5 rounded-full bg-[#FF6B57] text-white text-xs font-bold shadow-xs active:scale-95"
+                    className="px-3.5 py-1.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-bold"
                   >
                     Entrar
                   </button>
                 )}
               </div>
 
-              {/* Navigation Categories */}
               <div className="p-4 flex flex-col space-y-1">
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-2 block">
+                <span className="text-[10px] uppercase font-bold text-[#6B7280] tracking-wider mb-1.5 block">
                   Departamentos
                 </span>
 
-                <button
-                  onClick={() => handleCategoryClick('todos')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-[#171B2B]"
-                >
-                  <span>Ver Todos os Produtos</span>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
+                {[
+                  { q: 'todos', label: 'Ver Todos os Produtos' },
+                  { q: 'Feminino', label: 'Moda Feminina' },
+                  { q: 'Infantil', label: 'Moda Infantil' },
+                  { q: 'Vestido', label: 'Vestidos' },
+                  { q: 'Conjunto', label: 'Conjuntos' },
+                  { q: 'Combo', label: 'Combos 3x100' },
+                  { q: 'Promoção', label: 'Ofertas' },
+                ].map((item) => (
+                  <button
+                    key={item.q}
+                    onClick={() => handleCategoryClick(item.q)}
+                    className="w-full flex items-center justify-between py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
+                  >
+                    <span>{item.label}</span>
+                    <ChevronRight size={15} className="text-[#6B7280]" />
+                  </button>
+                ))}
 
-                <button
-                  onClick={() => handleCategoryClick('Feminino')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-[#171B2B]"
-                >
-                  <span>Moda Feminina</span>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
+                <hr className="my-3 border-[#EDEAE4]" />
 
-                <button
-                  onClick={() => handleCategoryClick('Infantil')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-[#171B2B]"
-                >
-                  <span>Moda Infantil</span>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
-
-                <button
-                  onClick={() => handleCategoryClick('Vestido')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-[#171B2B]"
-                >
-                  <span>Vestidos & Looks</span>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
-
-                <button
-                  onClick={() => handleCategoryClick('Conjunto')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-[#171B2B]"
-                >
-                  <span>Conjuntos Primavera/Verão</span>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
-
-                <button
-                  onClick={() => handleCategoryClick('Combo')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl bg-[#EBF7F0] text-xs font-bold text-[#2E6945]"
-                >
-                  <div className="flex items-center gap-2">
-                    <Layers size={15} />
-                    <span>Combo Especial: 3 por R$ 100</span>
-                  </div>
-                  <span className="bg-[#2E6945] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
-                    Oferta
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => handleCategoryClick('Promoção')}
-                  className="w-full flex items-center justify-between py-2.5 px-3 rounded-xl bg-orange-50/70 text-xs font-bold text-[#FF6B57]"
-                >
-                  <div className="flex items-center gap-2">
-                    <Flame size={15} className="fill-[#FF6B57]" />
-                    <span>Ofertas Relâmpago ⚡</span>
-                  </div>
-                  <ChevronRight size={15} className="text-gray-400" />
-                </button>
-
-                <hr className="my-3 border-gray-100" />
-
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-2 block">
+                <span className="text-[10px] uppercase font-bold text-[#6B7280] tracking-wider mb-1.5 block">
                   Minha Área
                 </span>
 
@@ -435,9 +415,9 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     openSubScreen('orders');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-gray-700"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
                 >
-                  <PackageCheck size={16} className="text-[#FF6B57]" />
+                  <PackageCheck size={16} className="text-[#FF6B5B]" />
                   <span>Meus Pedidos</span>
                 </button>
 
@@ -446,9 +426,9 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     openSubScreen('addresses');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-gray-700"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
                 >
-                  <MapPin size={16} className="text-[#3D6751]" />
+                  <MapPin size={16} className="text-[#254F3A]" />
                   <span>Endereços de Entrega</span>
                 </button>
 
@@ -457,19 +437,18 @@ export const Header: React.FC = () => {
                     setIsMobileMenuOpen(false);
                     setCurrentTab('favoritos');
                   }}
-                  className="w-full flex items-center gap-2.5 py-2.5 px-3 rounded-xl hover:bg-gray-50 text-xs font-bold text-gray-700"
+                  className="w-full flex items-center gap-2.5 py-2.5 px-3.5 rounded-full hover:bg-[#FAF9F6] text-sm font-semibold text-[#2D3142]"
                 >
-                  <Heart size={16} className="text-red-500" />
+                  <Heart size={16} className="text-[#FF6B5B]" />
                   <span>Meus Favoritos</span>
                 </button>
               </div>
             </div>
 
-            {/* Drawer Bottom Info */}
-            <div className="p-4 border-t border-gray-100 bg-[#FAF9F6] text-[11px] text-gray-500 flex flex-col gap-1">
-              <span className="font-bold text-[#171B2B]">SAGAS Brasil E-Commerce</span>
-              <span>Moda Feminina & Infantil com preço justo</span>
-              <span>SAC WhatsApp: (67) 9118-8356</span>
+            <div className="p-4 border-t border-[#EDEAE4] bg-[#FAF9F6] text-[11px] text-[#6B7280] flex flex-col gap-1">
+              <span className="font-extrabold text-[#FF6B5B]">SAGAS BRASIL</span>
+              <span>Moda feminina & infantil com conforto e estilo</span>
+              <span>WhatsApp: (67) 9118-8356</span>
             </div>
           </aside>
         </div>

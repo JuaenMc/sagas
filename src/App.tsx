@@ -17,7 +17,6 @@ import { OrdersScreen } from './components/OrdersScreen';
 import { AddressesScreen } from './components/AddressesScreen';
 import { AdminCatalogScreen } from './components/AdminCatalogScreen';
 import { TechStackGuideModal } from './components/TechStackGuideModal';
-import { CheckoutModal } from './components/CheckoutModal';
 import { AIShoppingAssistant } from './components/AIShoppingAssistant';
 import { AIContextPage } from './components/AIContextPage';
 import { generateStoreAndFaqJsonLd, injectJsonLdScript } from './lib/seo-schema-generator';
@@ -114,41 +113,33 @@ const MainAppContent: React.FC = () => {
   const showBottomNav = !selectedProduct && subScreen === 'none';
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#171B2B] flex flex-col w-full antialiased">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#2D3142] flex flex-col w-full antialiased font-sans">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-4 duration-300 pointer-events-none">
-          <div className="bg-[#171B2B] text-white px-5 py-2.5 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-white/10">
-            <span className="w-2 h-2 rounded-full bg-[#FF6B57]"></span>
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 animate-fade-up pointer-events-none">
+          <div className="bg-[#2D3142] text-white px-5 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 border border-white/10">
+            <span className="w-2 h-2 rounded-full bg-[#FF6B5B]" />
             <span>{toastMessage}</span>
           </div>
         </div>
       )}
 
-      {/* Clean Unified Responsive Header */}
       <Header />
 
-      {/* Main Store Viewport */}
-      <main className="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-3 sm:py-6">
+      <main className="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6">
         {renderActiveScreen()}
       </main>
 
-      {/* Clean E-Commerce Desktop Footer */}
       <Footer />
 
-      {/* Mobile-Only Bottom Navigation */}
       {showBottomNav && (
         <div className="md:hidden">
           <BottomNavigation />
         </div>
       )}
 
-      {/* Assistente de Compras Inteligente (RAG Conversacional -> Ação Real na Sacola) */}
       <AIShoppingAssistant />
-
-      {/* Global Interactive Modals */}
       <TechStackGuideModal />
-      <CheckoutModal />
     </div>
   );
 };

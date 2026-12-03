@@ -1,56 +1,341 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (aligned with firebase-blueprint.json)
+    // ===============================================================
+    //
+    // Collection: /users/{userId}
+    // Document ID: Firebase Auth UID (1-128 chars, [a-zA-Z0-9_-])
+    // Fields:
+    //   - userId: string (required, immutable, must equal {userId}, <= 128 chars)
+    //   - name: string (required, 1-100 chars)
+    //   - email: string (required, valid email format, <= 150 chars)
+    //   - photoURL: string | null (optional, https:// URL, <= 500 chars)
+    //   - createdAt: string | timestamp (optional, immutable, ISO-8601 <= 64 chars)
+    //   - vipLevel: string (backend-managed only, never client-writable, <= 50 chars)
+    //   - cashbackBalance: number (backend-managed only, never client-writable, >= 0)
+    //
+    // Subcollection: /users/{userId}/orders/{orderId}
+    // Authoritative in ERP backend (erpSagas) via Admin SDK.
+    // Client access: owner read-only (get, list); all client writes denied.
+    //
+    // Subcollection: /users/{userId}/savedCards/{cardId}
+    // Document ID: 1-128 chars, [a-zA-Z0-9_-]
+    // Tokenized card metadata ONLY — full PAN / cardNumber / CVV strictly forbidden.
+    // Fields:
+    //   - cardId: string (required, immutable, must equal {cardId})
+    //   - userId: string (required, immutable, must equal {userId})
+    //   - brand: string (required, 1-50 chars)
+    //   - last4: string (required, exactly 4 digits ^[0-9]{4}$)
+    //   - holder: string (required, 1-100 chars)
+    //   - expiry: string (required, MM/YY or MM/YYYY, <= 10 chars)
+    //   - isDefault: bool (optional)
+    //   - createdAt: string | timestamp (optional, immutable, ISO-8601 <= 64 chars)
+    //
+    // Subcollection: /users/{userId}/addresses/{addressId}
+    // Document ID: 1-128 chars, [a-zA-Z0-9_-]
+    // Fields:
+    //   - addressId: string (required, immutable, must equal {addressId})
+    //   - userId: string (required, immutable, must equal {userId})
+    //   - label: string (optional, 1-50 chars)
+    //   - recipientName: string (optional, 1-100 chars)
+    //   - cep: string (required, 8 digits or 00000-000, <= 10 chars)
+    //   - street: string (required, 1-200 chars)
+    //   - number: string (required, 1-20 chars)
+    //   - complement: string (optional, 0-100 chars)
+    //   - neighborhood: string (required, 1-100 chars)
+    //   - city: string (required, 1-100 chars)
+    //   - state: string (required, exact 2 uppercase letters ^[A-Z]{2}$)
+    //   - isDefault: bool (optional)
+    //   - createdAt: string | timestamp (optional, immutable, ISO-8601 <= 64 chars)
+    //
+    // Collection: /products/{productId}
+    // Document ID: 1-128 chars, [a-zA-Z0-9_-]
+    // Public read-only storefront catalog; writes restricted to Admin Custom Claims.
+    // Fields:
+    //   - id: string (required, immutable, must equal {productId})
+    //   - name: string (required, 1-200 chars)
+    //   - category: string (required, 1-50 chars)
+    //   - subCategory: string (optional, 0-100 chars)
+    //   - price: number (required, 0..1000000)
+    //   - originalPrice: number (optional, 0..1000000)
+    //   - images: list (optional, <= 20 items, https:// URLs <= 500 chars)
+    //   - inStock: bool (optional)
+    //   - badge: string (optional, 0-50 chars)
+    //   - description: string (optional, 0-5000 chars)
+    //   - createdAt: string | timestamp (optional, immutable, ISO-8601 <= 64 chars)
+    //
+    // ===============================================================
+
     // Global Default Deny Safety Net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
-    function isSignedIn() {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return isAuthenticated() &&
+        ('admin' in request.auth.token) &&
+        request.auth.token.admin == true;
+    }
+
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // User Profile
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function uidUnchanged(userId) {
+      return ('userId' in request.resource.data) &&
+        request.resource.data.userId is string &&
+        request.resource.data.userId == userId;
+    }
+
+    function uidNotModified() {
+      return ('userId' in request.resource.data) &&
+        ('userId' in resource.data) &&
+        request.resource.data.userId == resource.data.userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 150 &&
+        email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string &&
+        url.size() >= 10 &&
+        url.size() <= 500 &&
+        url.matches('^https://[^\\s]+$');
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 64 &&
+        dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+\\-][0-9]{2}:[0-9]{2})?$');
+    }
+
+    function isValidOptionalTimestampOrDate(data, field) {
+      return !(field in data) ||
+        data[field] is timestamp ||
+        isValidDateString(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields(data, [
+          'userId', 'name', 'email', 'photoURL', 'createdAt', 'vipLevel', 'cashbackBalance'
+        ]) &&
+        !data.keys().hasAny(['role', 'isAdmin', 'admin']) &&
+        hasRequiredFields(data, ['userId', 'name', 'email']) &&
+        data.userId is string && data.userId == userId &&
+        isValidString(data.name, 1, 100) &&
+        isValidEmail(data.email) &&
+        (!('photoURL' in data) || data.photoURL == null || isValidHttpsUrl(data.photoURL)) &&
+        isValidOptionalTimestampOrDate(data, 'createdAt') &&
+        (!('vipLevel' in data) || isValidString(data.vipLevel, 1, 50)) &&
+        (!('cashbackBalance' in data) || (
+          data.cashbackBalance is number &&
+          data.cashbackBalance >= 0 &&
+          data.cashbackBalance <= 1000000
+        ));
+    }
+
+    function isValidSavedCard(data, userId, cardId) {
+      return hasOnlyAllowedFields(data, [
+          'cardId', 'userId', 'brand', 'last4', 'holder', 'expiry', 'isDefault', 'createdAt'
+        ]) &&
+        !data.keys().hasAny([
+          'cardNumber', 'pan', 'fullNumber', 'number', 'cvv', 'cvc', 'securityCode'
+        ]) &&
+        hasRequiredFields(data, ['cardId', 'userId', 'brand', 'last4', 'holder', 'expiry']) &&
+        data.cardId is string && data.cardId == cardId &&
+        data.userId is string && data.userId == userId &&
+        isValidString(data.brand, 1, 50) &&
+        data.last4 is string && data.last4.matches('^[0-9]{4}$') &&
+        isValidString(data.holder, 1, 100) &&
+        data.expiry is string &&
+        data.expiry.size() >= 4 &&
+        data.expiry.size() <= 10 &&
+        data.expiry.matches('^(0[1-9]|1[0-2])/[0-9]{2,4}$') &&
+        (!('isDefault' in data) || data.isDefault is bool) &&
+        isValidOptionalTimestampOrDate(data, 'createdAt');
+    }
+
+    function isValidAddress(data, userId, addressId) {
+      return hasOnlyAllowedFields(data, [
+          'addressId', 'userId', 'label', 'recipientName', 'cep',
+          'street', 'number', 'complement', 'neighborhood', 'city',
+          'state', 'isDefault', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'addressId', 'userId', 'cep', 'street', 'number', 'neighborhood', 'city', 'state'
+        ]) &&
+        data.addressId is string && data.addressId == addressId &&
+        data.userId is string && data.userId == userId &&
+        isValidOptionalString(data, 'label', 1, 50) &&
+        isValidOptionalString(data, 'recipientName', 1, 100) &&
+        data.cep is string &&
+        data.cep.size() >= 8 &&
+        data.cep.size() <= 10 &&
+        data.cep.matches('^[0-9]{5}-?[0-9]{3}$') &&
+        isValidString(data.street, 1, 200) &&
+        isValidString(data.number, 1, 20) &&
+        isValidOptionalString(data, 'complement', 0, 100) &&
+        isValidString(data.neighborhood, 1, 100) &&
+        isValidString(data.city, 1, 100) &&
+        data.state is string && data.state.matches('^[A-Z]{2}$') &&
+        (!('isDefault' in data) || data.isDefault is bool) &&
+        isValidOptionalTimestampOrDate(data, 'createdAt');
+    }
+
+    function isValidProduct(data, productId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'category', 'subCategory', 'price', 'originalPrice',
+          'images', 'inStock', 'badge', 'description', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, ['id', 'name', 'category', 'price']) &&
+        data.id is string && data.id == productId &&
+        isValidString(data.name, 1, 200) &&
+        isValidString(data.category, 1, 50) &&
+        isValidOptionalString(data, 'subCategory', 0, 100) &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        (!('originalPrice' in data) || (
+          data.originalPrice is number &&
+          data.originalPrice >= 0 &&
+          data.originalPrice <= 1000000
+        )) &&
+        (!('images' in data) || (
+          data.images is list &&
+          data.images.size() <= 20 &&
+          (data.images.size() == 0 || isValidHttpsUrl(data.images[0]))
+        )) &&
+        (!('inStock' in data) || data.inStock is bool) &&
+        isValidOptionalString(data, 'badge', 0, 50) &&
+        isValidOptionalString(data, 'description', 0, 5000) &&
+        isValidOptionalTimestampOrDate(data, 'createdAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User Profile (PII protected: owner-only get, no list, no client privilege escalation)
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create, update: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        hasOnlyAllowedFields(request.resource.data, [
+          'userId', 'name', 'email', 'photoURL', 'createdAt'
+        ]) &&
+        !request.resource.data.keys().hasAny([
+          'vipLevel', 'cashbackBalance', 'role', 'isAdmin', 'admin'
+        ]) &&
+        uidUnchanged(userId) &&
+        isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'email', 'photoURL'
+        ]) &&
+        areImmutableFieldsUnchanged([
+          'userId', 'createdAt', 'vipLevel', 'cashbackBalance', 'role', 'isAdmin', 'admin'
+        ]) &&
+        uidNotModified() &&
+        isValidUser(request.resource.data, userId);
       allow delete: if false;
 
-      // User Orders
+      // User Orders (authoritative in erpSagas backend; Admin SDK bypasses rules)
       match /orders/{orderId} {
         allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(orderId);
-        allow update, delete: if false;
+        allow create, update, delete: if false;
       }
 
-      // User Saved Payment Cards (Tokenized, NO CVV stored)
+      // User Saved Payment Cards (Tokenized metadata only; PAN & CVV strictly forbidden)
       match /savedCards/{cardId} {
         allow get, list: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidId(cardId);
+        allow create: if isOwner(userId) &&
+          isValidId(cardId) &&
+          uidUnchanged(userId) &&
+          isValidSavedCard(request.resource.data, userId, cardId);
+        allow update: if isOwner(userId) &&
+          isValidId(cardId) &&
+          uidNotModified() &&
+          areImmutableFieldsUnchanged(['cardId', 'userId', 'createdAt']) &&
+          isValidSavedCard(request.resource.data, userId, cardId);
         allow delete: if isOwner(userId);
       }
 
       // User Saved Delivery Addresses
       match /addresses/{addressId} {
         allow get, list: if isOwner(userId);
-        allow create, update, delete: if isOwner(userId) && isValidId(addressId);
+        allow create: if isOwner(userId) &&
+          isValidId(addressId) &&
+          uidUnchanged(userId) &&
+          isValidAddress(request.resource.data, userId, addressId);
+        allow update: if isOwner(userId) &&
+          isValidId(addressId) &&
+          uidNotModified() &&
+          areImmutableFieldsUnchanged(['addressId', 'userId', 'createdAt']) &&
+          isValidAddress(request.resource.data, userId, addressId);
+        allow delete: if isOwner(userId);
       }
     }
 
-    // Store Products Catalog
+    // Store Products Catalog (Public read-only storefront; Admin Custom Claims only for writes)
     match /products/{productId} {
       allow get, list: if true;
-      allow create, update, delete: if isSignedIn() && isValidId(productId);
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(request.resource.data, productId);
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+        isValidProduct(request.resource.data, productId);
+      allow delete: if isAdmin() && isValidId(productId);
     }
   }
 }

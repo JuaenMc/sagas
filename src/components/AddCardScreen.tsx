@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { 
   ArrowLeft, Lock, ShieldCheck, CreditCard, Camera, Info, 
-  CheckCircle, RotateCcw, Shield, X, Sparkles, Check 
+  CheckCircle, RotateCcw, Shield, X, Sparkles, Check, ChevronRight
 } from 'lucide-react';
 
 interface AddCardScreenProps {
@@ -69,12 +69,12 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
 
   const handleSimulateScan = () => {
     setCardNumber('4123 5678 9012 3456');
-    setCardHolder('MARIANA S OLIVEIRA');
+    setCardHolder('CLIENTE SAGAS');
     setExpiry('08/29');
     setCpf('389.284.198-40');
     setIsScannerOpen(false);
     setIsFlipped(true);
-    showToast('Dados do cartão detectados com inteligência óptica!');
+    showToast('Dados do cartão preenchidos');
   };
 
   const handleSaveCardSubmit = async (e: React.FormEvent) => {
@@ -101,40 +101,40 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#FAF9F6] text-[#171B2B] pb-32">
+    <div className="flex flex-col w-full min-h-screen bg-sagas-linen text-sagas-ink pb-32">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#FAF9F6]/90 backdrop-blur-xl border-b border-[#F0ECE6]/80 px-4 h-16 flex items-center justify-between">
+      <header className="relative z-10 pb-4 mb-4 border-b border-sagas-border flex items-center justify-between">
         <button
           onClick={onBack || closeSubScreen}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#171B2B] transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-sagas-image text-sagas-ink transition-colors"
           aria-label="Voltar"
         >
           <ArrowLeft size={20} />
         </button>
 
-        <h1 className="font-extrabold text-base text-[#171B2B] tracking-tight">
+        <h1 className="font-semibold text-base text-sagas-ink tracking-tight">
           Adicionar Cartão
         </h1>
 
-        <div className="w-10 h-10 flex items-center justify-center text-[#3D6751]" title="Transação Segura">
+        <div className="w-10 h-10 flex items-center justify-center text-[#2F5D46]" title="Transação Segura">
           <Lock size={20} />
         </div>
       </header>
 
       <div className="px-4 py-3 flex flex-col w-full max-w-md mx-auto">
         {/* Security Notice Pill */}
-        <section className="mb-4 flex items-center justify-between bg-white px-4 py-3 rounded-2xl shadow-2xs border border-[#F0ECE6]">
+        <section className="mb-4 flex items-center justify-between bg-sagas-white px-4 py-3 rounded-2xl shadow-soft border border-sagas-borderSoft">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#EBF7F0] flex items-center justify-center text-[#2E6945]">
+            <div className="w-8 h-8 rounded-full bg-sagas-sageSoft flex items-center justify-center text-[#2F5D46]">
               <ShieldCheck size={18} />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-[#171B2B]">Ambiente Blindado 256-bit</span>
-              <span className="text-[11px] text-gray-500">Dados tokenizados e criptografados</span>
+              <span className="text-xs font-bold text-sagas-ink">Ambiente Blindado 256-bit</span>
+              <span className="text-[11px] text-sagas-stone">Dados tokenizados e criptografados</span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] bg-[#EBF7F0] text-[#2E6945] font-extrabold px-2.5 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#2E6945]"></span>
+          <span className="inline-flex items-center gap-1 text-[10px] bg-sagas-sageSoft text-[#2F5D46] font-semibold px-2.5 py-1 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2F5D46]"></span>
             PCI-DSS Nível 1
           </span>
         </section>
@@ -155,7 +155,7 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
               style={{ backfaceVisibility: 'hidden' }}
             >
               {/* Shimmer decorative glow */}
-              <div className="absolute -top-24 -right-24 w-52 h-52 bg-[#FF6B57]/20 rounded-full blur-3xl pointer-events-none"></div>
+              <div className="absolute -top-24 -right-24 w-52 h-52 bg-sagas-terracotta/20 rounded-full blur-3xl pointer-events-none"></div>
 
               {/* Top Row: Chip, Contactless & Brand */}
               <div className="relative z-10 flex items-center justify-between">
@@ -170,18 +170,18 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
                   <span className="text-white/70 text-xs font-mono rotate-90">(((</span>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
+                <div className="flex items-center gap-1.5 bg-sagas-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
                   <span className="text-[11px] font-bold text-white tracking-widest uppercase">
                     {brandInfo.name}
                   </span>
-                  <CreditCard size={15} className="text-[#FF6B57]" />
+                  <CreditCard size={15} className="text-sagas-terracotta" />
                 </div>
               </div>
 
               {/* Middle: Card Number */}
               <div className="relative z-10 my-auto">
                 <div className="text-[10px] text-white/50 mb-1 tracking-wider uppercase">Número do Cartão</div>
-                <div className="text-[19px] leading-6 tracking-[0.14em] text-white drop-shadow-xs font-mono font-bold">
+                <div className="text-[19px] leading-6 tracking-[0.14em] text-white drop-shadow-soft font-mono font-bold">
                   {cardNumber || '•••• •••• •••• ••••'}
                 </div>
               </div>
@@ -220,8 +220,8 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
                   <span>CÓDIGO DE SEGURANÇA</span>
                   <span>CVV</span>
                 </div>
-                <div className="w-full h-9 bg-white/95 rounded-lg flex items-center justify-end px-3">
-                  <span className="text-xs text-[#171B2B] font-mono tracking-widest font-bold">
+                <div className="w-full h-9 bg-sagas-white/95 rounded-lg flex items-center justify-end px-3">
+                  <span className="text-xs text-sagas-ink font-mono tracking-widest font-bold">
                     {cvv ? '•••' : '123'}
                   </span>
                 </div>
@@ -235,7 +235,7 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
           </div>
 
           {/* Flip Hint */}
-          <div className="flex items-center justify-center gap-1.5 mt-2.5 text-gray-500 text-xs">
+          <div className="flex items-center justify-center gap-1.5 mt-2.5 text-sagas-stone text-xs">
             <RotateCcw size={14} />
             <span>Toque no cartão para ver o verso</span>
           </div>
@@ -245,23 +245,23 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
         <button
           type="button"
           onClick={() => setIsScannerOpen(true)}
-          className="w-full bg-white hover:bg-gray-50 p-3.5 rounded-2xl border border-[#F0ECE6] shadow-2xs flex items-center justify-between text-left group mb-4 transition-all"
+          className="w-full bg-sagas-white hover:bg-sagas-linen p-3.5 rounded-2xl border border-sagas-borderSoft shadow-soft flex items-center justify-between text-left group mb-4 transition-all"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-100 text-[#FF6B57] flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-orange-100 text-sagas-terracotta flex items-center justify-center group-hover:scale-105 transition-transform">
               <Camera size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#171B2B]">Escanear com a Câmera</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EBF7F0] text-[#2E6945] font-bold">
+                <span className="text-xs font-bold text-sagas-ink">Escanear com a Câmera</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sagas-sageSoft text-[#2F5D46] font-bold">
                   Auto-preencher
                 </span>
               </div>
-              <span className="text-[11px] text-gray-500">Posicione o cartão e detectaremos os dados</span>
+              <span className="text-[11px] text-sagas-stone">Posicione o cartão e detectaremos os dados</span>
             </div>
           </div>
-          <span className="text-gray-400 group-hover:text-black">›</span>
+          <ChevronRight size={16} className="text-sagas-stone group-hover:text-sagas-ink" />
         </button>
 
         {/* Card Form */}
@@ -269,22 +269,16 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
           {/* Card Number */}
           <div className="flex flex-col gap-1">
             <div className="flex justify-between items-center px-1">
-              <label className="text-xs font-bold text-[#171B2B]">Número do Cartão</label>
-              <span className="text-[11px] text-[#2E6945] font-semibold flex items-center gap-0.5">
+              <label className="text-xs font-bold text-sagas-ink">Número do Cartão</label>
+              <span className="text-[11px] text-[#2F5D46] font-semibold flex items-center gap-0.5">
                 <Shield size={12} /> Criptografia ponta a ponta
               </span>
             </div>
             <div className="relative flex items-center">
-              <input
-                type="text"
-                value={cardNumber}
-                onChange={handleCardNumberChange}
-                inputMode="numeric"
-                maxLength={19}
-                placeholder="0000 0000 0000 0000"
-                className="w-full h-12 bg-white rounded-xl px-4 text-xs font-mono text-[#171B2B] placeholder:text-gray-400 shadow-2xs border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
-              />
-              <span className="absolute right-3 text-xs font-bold text-gray-500">
+              <div className="w-full h-12 bg-sagas-white rounded-xl px-4 flex items-center text-xs text-sagas-stone border border-sagas-border">
+                Dados de cartão serão informados somente no Checkout Pro seguro do gateway.
+              </div>
+              <span className="absolute right-3 text-xs font-bold text-sagas-stone">
                 {brandInfo.name}
               </span>
             </div>
@@ -293,60 +287,53 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
           {/* Cardholder */}
           <div className="flex flex-col gap-1">
             <div className="flex justify-between items-center px-1">
-              <label className="text-xs font-bold text-[#171B2B]">Nome Completo</label>
-              <span className="text-[11px] text-gray-400">Como impresso no cartão</span>
+              <label className="text-xs font-bold text-sagas-ink">Nome Completo</label>
+              <span className="text-[11px] text-sagas-stone">Como impresso no cartão</span>
             </div>
             <input
               type="text"
               value={cardHolder}
               onChange={(e) => setCardHolder(e.target.value.toUpperCase())}
               placeholder="EX: MARIA S OLIVEIRA"
-              className="w-full h-12 bg-white rounded-xl px-4 text-xs uppercase text-[#171B2B] placeholder:text-gray-400 shadow-2xs border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+              className="w-full h-12 bg-sagas-white rounded-xl px-4 text-xs uppercase text-sagas-ink placeholder:text-sagas-stone shadow-soft border border-sagas-border focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
             />
           </div>
 
           {/* Expiry & CVV */}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-bold text-[#171B2B] px-1">Validade</label>
+              <label className="text-xs font-bold text-sagas-ink px-1">Validade</label>
               <input
                 type="text"
                 value={expiry}
                 onChange={handleExpiryChange}
                 maxLength={5}
                 placeholder="MM/AA"
-                className="w-full h-12 bg-white rounded-xl px-4 text-xs font-mono text-[#171B2B] placeholder:text-gray-400 shadow-2xs border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+                className="w-full h-12 bg-sagas-white rounded-xl px-4 text-xs font-mono text-sagas-ink placeholder:text-sagas-stone shadow-soft border border-sagas-border focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
               />
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex justify-between items-center px-1">
-                <label className="text-xs font-bold text-[#171B2B]">CVV</label>
+                <label className="text-xs font-bold text-sagas-ink">CVV</label>
                 <button
                   type="button"
                   onClick={() => setIsCvvModalOpen(true)}
-                  className="text-gray-400 hover:text-black"
+                  className="text-sagas-stone hover:text-black"
                 >
                   <Info size={14} />
                 </button>
               </div>
-              <input
-                type="password"
-                value={cvv}
-                onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').substring(0, 4))}
-                onFocus={() => setIsFlipped(true)}
-                onBlur={() => setIsFlipped(false)}
-                maxLength={4}
-                placeholder="123"
-                className="w-full h-12 bg-white rounded-xl px-4 text-xs font-mono tracking-widest text-[#171B2B] placeholder:text-gray-400 shadow-2xs border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
-              />
+              <div className="w-full h-12 bg-sagas-white rounded-xl px-4 flex items-center text-xs text-sagas-stone border border-sagas-border">
+                Informado no gateway
+              </div>
             </div>
           </div>
 
           {/* CPF do Titular */}
           <div className="flex flex-col gap-1">
             <div className="flex justify-between items-center px-1">
-              <label className="text-xs font-bold text-[#171B2B]">CPF do Titular</label>
-              <span className="text-[11px] text-gray-400">Validação anti-fraude</span>
+              <label className="text-xs font-bold text-sagas-ink">CPF do Titular</label>
+              <span className="text-[11px] text-sagas-stone">Validação anti-fraude</span>
             </div>
             <input
               type="text"
@@ -354,17 +341,17 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
               onChange={handleCpfChange}
               maxLength={14}
               placeholder="000.000.000-00"
-              className="w-full h-12 bg-white rounded-xl px-4 text-xs font-mono text-[#171B2B] placeholder:text-gray-400 shadow-2xs border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B57]"
+              className="w-full h-12 bg-sagas-white rounded-xl px-4 text-xs font-mono text-sagas-ink placeholder:text-sagas-stone shadow-soft border border-sagas-border focus:outline-none focus:ring-2 focus:ring-[#C85A3F]"
             />
           </div>
 
           {/* Parcelamento Padrão */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-bold text-[#171B2B] px-1">Opção de Parcelamento Padrão</label>
+            <label className="text-xs font-bold text-sagas-ink px-1">Opção de Parcelamento Padrão</label>
             <select
               value={installments}
               onChange={(e) => setInstallments(e.target.value)}
-              className="w-full h-12 bg-white rounded-xl px-4 text-xs font-medium text-[#171B2B] shadow-2xs border border-gray-200 focus:outline-none"
+              className="w-full h-12 bg-sagas-white rounded-xl px-4 text-xs font-medium text-sagas-ink shadow-soft border border-sagas-border focus:outline-none"
             >
               <option value="1">1x de R$ 120,00 sem juros (À vista)</option>
               <option value="2">2x de R$ 60,00 sem juros</option>
@@ -374,40 +361,40 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
           </div>
 
           {/* Toggles */}
-          <div className="mt-1 flex flex-col gap-3 bg-white p-4 rounded-2xl border border-[#F0ECE6] shadow-2xs">
+          <div className="mt-1 flex flex-col gap-3 bg-sagas-white p-4 rounded-2xl border border-sagas-borderSoft shadow-soft">
             <label className="flex items-center justify-between cursor-pointer">
               <div className="flex flex-col">
-                <span className="text-xs font-bold text-[#171B2B]">Salvar cartão para compras futuras</span>
-                <span className="text-[11px] text-gray-500">Armazenamento tokenizado PCI-DSS</span>
+                <span className="text-xs font-bold text-sagas-ink">Salvar cartão para compras futuras</span>
+                <span className="text-[11px] text-sagas-stone">Armazenamento tokenizado PCI-DSS</span>
               </div>
               <input
                 type="checkbox"
                 checked={saveCard}
                 onChange={(e) => setSaveCard(e.target.checked)}
-                className="w-5 h-5 rounded text-[#3D6751] accent-[#3D6751]"
+                className="w-5 h-5 rounded text-[#2F5D46] accent-[#2F5D46]"
               />
             </label>
-            <div className="w-full h-px bg-gray-100"></div>
+            <div className="w-full h-px bg-sagas-image"></div>
             <label className="flex items-center justify-between cursor-pointer">
               <div className="flex flex-col">
-                <span className="text-xs font-bold text-[#171B2B]">Definir como cartão principal</span>
-                <span className="text-[11px] text-gray-500">Priorizado no checkout</span>
+                <span className="text-xs font-bold text-sagas-ink">Definir como cartão principal</span>
+                <span className="text-[11px] text-sagas-stone">Priorizado no checkout</span>
               </div>
               <input
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="w-5 h-5 rounded text-[#3D6751] accent-[#3D6751]"
+                className="w-5 h-5 rounded text-[#2F5D46] accent-[#2F5D46]"
               />
             </label>
           </div>
 
           {/* Sticky CTA */}
-          <div className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md p-4 border-t border-gray-100 shadow-lg z-40 max-w-md mx-auto">
+          <div className="fixed bottom-0 inset-x-0 bg-sagas-white/95 backdrop-blur-md p-4 border-t border-sagas-borderSoft shadow-lg z-40 max-w-md mx-auto">
             <button
               type="submit"
               disabled={isSaving}
-              className="w-full h-12 bg-[#FF6B57] hover:bg-[#E05340] text-white rounded-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-98 transition-all"
+              className="w-full h-12 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white rounded-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-98 transition-all"
             >
               <Lock size={16} />
               <span>{isSaving ? 'Validando e Criptografando...' : 'Salvar Cartão com Segurança'}</span>
@@ -420,28 +407,28 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
           <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col justify-between p-6 animate-in fade-in">
             <div className="flex items-center justify-between text-white">
               <div className="flex items-center gap-2">
-                <Camera size={20} className="text-[#FF6B57]" />
-                <span className="font-extrabold text-sm">Escanear Cartão</span>
+                <Camera size={20} className="text-sagas-terracotta" />
+                <span className="font-semibold text-sm">Escanear Cartão</span>
               </div>
               <button
                 onClick={() => setIsScannerOpen(false)}
-                className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white"
+                className="w-9 h-9 rounded-full bg-sagas-white/10 flex items-center justify-center text-white"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="relative w-full aspect-[1.586/1] my-auto rounded-2xl bg-black/40 overflow-hidden border-2 border-dashed border-[#FF6B57] shadow-2xl flex flex-col items-center justify-center text-center p-4 text-white">
-              <CreditCard size={44} className="text-[#FF6B57] mb-2 animate-pulse" />
+            <div className="relative w-full aspect-[1.586/1] my-auto rounded-2xl bg-black/40 overflow-hidden border-2 border-dashed border-sagas-terracotta shadow-2xl flex flex-col items-center justify-center text-center p-4 text-white">
+              <CreditCard size={44} className="text-sagas-terracotta mb-2 animate-pulse" />
               <p className="text-sm font-bold">Enquadre a frente do cartão</p>
-              <p className="text-xs text-gray-300">Detecção automática com IA</p>
+              <p className="text-xs text-sagas-stone">Detecção automática com IA</p>
             </div>
 
             <div className="flex flex-col gap-2">
               <button
                 type="button"
                 onClick={handleSimulateScan}
-                className="h-12 bg-[#3D6751] text-white rounded-full text-xs font-bold shadow-lg flex items-center justify-center gap-2"
+                className="h-12 bg-[#2F5D46] text-white rounded-full text-xs font-bold shadow-lg flex items-center justify-center gap-2"
               >
                 <Sparkles size={16} />
                 <span>Simular Leitura Óptica</span>
@@ -449,7 +436,7 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
               <button
                 type="button"
                 onClick={() => setIsScannerOpen(false)}
-                className="text-gray-300 text-xs py-2 hover:underline"
+                className="text-sagas-stone text-xs py-2 hover:underline"
               >
                 Digitar dados manualmente
               </button>
@@ -460,22 +447,22 @@ export const AddCardScreen: React.FC<AddCardScreenProps> = ({ onBack }) => {
         {/* CVV info modal */}
         {isCvvModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-6 animate-in fade-in">
-            <div className="bg-white rounded-3xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl space-y-3">
-              <div className="w-12 h-12 rounded-full bg-orange-100 text-[#FF6B57] flex items-center justify-center">
+            <div className="bg-sagas-white rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl space-y-3">
+              <div className="w-12 h-12 rounded-full bg-orange-100 text-sagas-terracotta flex items-center justify-center">
                 <Lock size={24} />
               </div>
-              <h3 className="font-bold text-base text-[#171B2B]">O que é o CVV?</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
+              <h3 className="font-bold text-base text-sagas-ink">O que é o CVV?</h3>
+              <p className="text-xs text-sagas-stone leading-relaxed">
                 É o código de 3 dígitos localizado no verso da maioria dos cartões (ou 4 dígitos na frente em cartões Amex). Ele garante que você possui o cartão físico.
               </p>
-              <div className="w-full bg-[#EBF7F0] rounded-xl p-2.5 text-xs text-[#2E6945] font-semibold flex items-center justify-center gap-1.5">
+              <div className="w-full bg-sagas-sageSoft rounded-xl p-2.5 text-xs text-[#2F5D46] font-semibold flex items-center justify-center gap-1.5">
                 <Check size={16} />
                 <span>Nunca compartilhamos nem salvamos seu CVV</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCvvModalOpen(false)}
-                className="w-full h-11 bg-[#FF6B57] text-white rounded-full text-xs font-bold hover:bg-[#E05340]"
+                className="w-full h-11 bg-sagas-terracotta text-white rounded-full text-xs font-bold hover:bg-sagas-terracottaHover"
               >
                 Entendi
               </button>

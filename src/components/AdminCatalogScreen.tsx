@@ -66,8 +66,21 @@ export const AdminCatalogScreen: React.FC = () => {
     closeSubScreen, 
     showToast,
     storeSettings,
-    updateStoreSettings
+    updateStoreSettings,
+    currentUser
   } = useCart();
+
+  if (!['ADMIN', 'SUPER_ADMIN'].includes(currentUser?.role || '')) {
+    return (
+      <div className="p-6 min-h-[60vh] flex flex-col items-center justify-center gap-4 text-center">
+        <AlertCircle size={32} className="text-red-600" />
+        <h2 className="text-lg font-bold">Acesso restrito a administradores</h2>
+        <button type="button" onClick={closeSubScreen} className="px-4 py-2 border rounded-lg">
+          Voltar
+        </button>
+      </div>
+    );
+  }
 
   const [activeTab, setActiveTab] = useState<'catalog' | 'payments' | 'whatsapp' | 'apk'>('catalog');
   const [isReloading, setIsReloading] = useState(false);
@@ -79,11 +92,6 @@ export const AdminCatalogScreen: React.FC = () => {
   const [mpTestResult, setMpTestResult] = useState<{ success: boolean; message: string; prefId?: string } | null>(null);
 
   const handleTestMercadoPago = async () => {
-    const token = localSettings.mercadoPagoAccessToken || '';
-    if (!token.trim()) {
-      showToast('Informe o Access Token para testar');
-      return;
-    }
     setIsTestingMp(true);
     setMpTestResult(null);
     try {
@@ -91,7 +99,6 @@ export const AdminCatalogScreen: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          accessToken: token.trim(),
           items: [{ id: 'test-1', title: 'Teste de Conexão SAGAS', quantity: 1, unit_price: 1.00 }],
           orderNumber: `TEST-${Date.now()}`
         })
@@ -150,7 +157,7 @@ export const AdminCatalogScreen: React.FC = () => {
   return (
     <div className="flex flex-col min-h-screen bg-[#FAF9F6] text-[#171B2B] pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#F0ECE6] px-4 py-3 shadow-xs">
+      <div className="bg-white border-b border-sagas-border px-4 py-3 shadow-xs">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <button
@@ -163,7 +170,7 @@ export const AdminCatalogScreen: React.FC = () => {
             </button>
             <div>
               <h1 className="text-base font-black text-[#171B2B] flex items-center gap-1.5">
-                <Database size={18} className="text-[#FF6B57]" />
+                <Database size={18} className="text-sagas-terracotta" />
                 Painel da Loja (MEI)
               </h1>
               <p className="text-[11px] text-gray-500">Gestão de Catálogo, Mercado Pago, Inter e APK</p>
@@ -181,7 +188,7 @@ export const AdminCatalogScreen: React.FC = () => {
               activeTab === 'catalog' ? 'bg-white text-[#171B2B] shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <Shirt size={14} className={activeTab === 'catalog' ? 'text-[#FF6B57]' : ''} />
+            <Shirt size={14} className={activeTab === 'catalog' ? 'text-sagas-terracotta' : ''} />
             <span>Peças ({products.length})</span>
           </button>
 
@@ -192,7 +199,7 @@ export const AdminCatalogScreen: React.FC = () => {
               activeTab === 'payments' ? 'bg-white text-[#171B2B] shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <CreditCard size={14} className={activeTab === 'payments' ? 'text-[#FF6B57]' : ''} />
+            <CreditCard size={14} className={activeTab === 'payments' ? 'text-sagas-terracotta' : ''} />
             <span>Mercado Pago & Inter</span>
           </button>
 
@@ -214,11 +221,11 @@ export const AdminCatalogScreen: React.FC = () => {
               activeTab === 'apk' ? 'bg-white text-[#171B2B] shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <Smartphone size={14} className={activeTab === 'apk' ? 'text-[#FF6B57]' : ''} />
+            <Smartphone size={14} className={activeTab === 'apk' ? 'text-sagas-terracotta' : ''} />
             <span>Guia APK</span>
           </button>
         </div>
-      </header>
+      </div>
 
       {/* Main Body */}
       <main className="px-4 py-4 max-w-xl mx-auto w-full space-y-4">
@@ -231,7 +238,7 @@ export const AdminCatalogScreen: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <span className={`w-2.5 h-2.5 rounded-full ${isSyncedWithErp ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
                   <span className={`text-xs font-bold uppercase tracking-wider ${isSyncedWithErp ? 'text-emerald-300' : 'text-amber-300'}`}>
-                    {isSyncedWithErp ? 'ERP Sincronizado (localhost:3001)' : 'Modo Offline (Catálogo Local)'}
+                    {isSyncedWithErp ? 'Catálogo conectado ao servidor' : 'Catálogo disponível localmente'}
                   </span>
                 </div>
                 <span className="text-[11px] text-gray-300">Catálogo Centralizado</span>
@@ -290,7 +297,7 @@ export const AdminCatalogScreen: React.FC = () => {
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-bold text-[#171B2B] truncate">{prod.name}</span>
                           {prod.badge && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#FFF0ED] text-[#FF6B57] text-[9px] font-bold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full bg-sagas-terracottaSoft text-sagas-terracotta text-[9px] font-bold shrink-0">
                               {prod.badge}
                             </span>
                           )}
@@ -299,7 +306,7 @@ export const AdminCatalogScreen: React.FC = () => {
                           {prod.category} • {prod.subCategory || 'Geral'}
                         </p>
                         <div className="flex items-baseline gap-2 mt-0.5">
-                          <span className="text-xs font-black text-[#FF6B57]">
+                          <span className="text-xs font-black text-sagas-terracotta">
                             R$ {prod.price.toFixed(2).replace('.', ',')}
                           </span>
                           {prod.originalPrice && prod.originalPrice > prod.price && (
@@ -382,7 +389,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   <select
                     value={localSettings.pixKeyType}
                     onChange={(e) => setLocalSettings({ ...localSettings, pixKeyType: e.target.value as any })}
-                    className="w-full px-2.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                    className="w-full px-2.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                   >
                     <option value="cnpj">CNPJ (MEI)</option>
                     <option value="cpf">CPF</option>
@@ -400,7 +407,7 @@ export const AdminCatalogScreen: React.FC = () => {
                     onChange={(e) => setLocalSettings({ ...localSettings, pixKey: e.target.value })}
                     placeholder="Ex: 45.123.456/0001-78 ou celular"
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                   />
                 </div>
               </div>
@@ -414,7 +421,7 @@ export const AdminCatalogScreen: React.FC = () => {
                     value={localSettings.bankName}
                     onChange={(e) => setLocalSettings({ ...localSettings, bankName: e.target.value })}
                     placeholder="Ex: Mercado Pago MEI / Banco Inter"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                   />
                 </div>
 
@@ -425,7 +432,7 @@ export const AdminCatalogScreen: React.FC = () => {
                     value={localSettings.merchantName}
                     onChange={(e) => setLocalSettings({ ...localSettings, merchantName: e.target.value })}
                     placeholder="Ex: SAGAS BRASIL MODA MEI"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                   />
                 </div>
               </div>
@@ -438,7 +445,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   value={localSettings.merchantCity}
                   onChange={(e) => setLocalSettings({ ...localSettings, merchantCity: e.target.value })}
                   placeholder="Ex: São Paulo"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                 />
               </div>
 
@@ -477,13 +484,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   <label className="font-semibold text-gray-600 block mb-1">
                     Access Token (Chave Secreta do Mercado Pago)
                   </label>
-                  <input
-                    type="password"
-                    value={localSettings.mercadoPagoAccessToken || ''}
-                    onChange={(e) => setLocalSettings({ ...localSettings, mercadoPagoAccessToken: e.target.value })}
-                    placeholder="APP_USR-xxxx-xxxx-xxxx"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                  />
+                  <p className="text-xs text-gray-500">Esta credencial não é armazenada ou exibida no navegador.</p>
                   <p className="text-[10px] text-gray-400 mt-1">
                     Utilizado para autenticar requisições de baixa automática e estorno.
                   </p>
@@ -492,7 +493,7 @@ export const AdminCatalogScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleTestMercadoPago}
-                      disabled={isTestingMp || !localSettings.mercadoPagoAccessToken}
+                      disabled={isTestingMp}
                       className="w-full py-2.5 rounded-xl border border-blue-500 bg-blue-50/50 hover:bg-blue-100/60 text-blue-700 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
                     >
                       <RefreshCw size={14} className={isTestingMp ? 'animate-spin' : ''} />
@@ -572,7 +573,7 @@ export const AdminCatalogScreen: React.FC = () => {
                     value={localSettings.storeName}
                     onChange={(e) => setLocalSettings({ ...localSettings, storeName: e.target.value })}
                     placeholder="Sagas Brasil Moda"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF6B57]/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-sagas-terracotta/30"
                   />
                 </div>
 
@@ -583,7 +584,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   <div className="bg-white p-3 rounded-xl text-[11px] text-gray-700 font-sans border border-gray-200/80 leading-relaxed whitespace-pre-wrap shadow-xs">
 {`✨ NOVO PEDIDO REALIZADO - ${localSettings.storeName} ✨
 
-📦 Pedido: #SG-84920
+📦 Pedido: #SG-00001
 💳 Pagamento: Pix Instantâneo (5% OFF)
 💰 Valor Total: R$ 139,80
 
@@ -623,7 +624,7 @@ export const AdminCatalogScreen: React.FC = () => {
         {/* ================= TAB 4: GUIA APK ANDROID ================= */}
         {activeTab === 'apk' && (
           <div className="space-y-4 text-xs">
-            <div className="bg-gradient-to-r from-orange-500 to-[#FF6B57] text-white rounded-3xl p-5 shadow-md space-y-2">
+            <div className="bg-gradient-to-r from-orange-500 to-sagas-terracotta text-white rounded-3xl p-5 shadow-md space-y-2">
               <div className="flex items-center gap-2">
                 <Smartphone size={24} />
                 <h3 className="text-base font-black">Como Gerar o Arquivo .APK Final</h3>
@@ -713,7 +714,7 @@ export const AdminCatalogScreen: React.FC = () => {
                   <p>
                     No menu superior do <strong>Android Studio</strong>, clique em:
                   </p>
-                  <p className="font-bold text-[#FF6B57]">
+                  <p className="font-bold text-sagas-terracotta">
                     Build &gt; Build Bundle(s) / APK(s) &gt; Build APK(s)
                   </p>
                   <p className="text-gray-500">

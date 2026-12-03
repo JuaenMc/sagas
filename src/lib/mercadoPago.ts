@@ -4,8 +4,17 @@ import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
  * Obtém a URL base do backend (sagasBackend), dando prioridade à variável VITE_BACKEND_URL
  */
 export function getBackendApiUrl(): string {
-  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_BACKEND_URL) {
-    return import.meta.env.VITE_BACKEND_URL.replace(/\/$/, '');
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    const configured =
+      import.meta.env.VITE_ERP_API_URL ||
+      import.meta.env.VITE_BACKEND_URL ||
+      import.meta.env.VITE_API_URL;
+    if (configured) {
+      return String(configured).replace(/\/$/, '');
+    }
+    if (import.meta.env.DEV) {
+      return '';
+    }
   }
   if (typeof window !== 'undefined') {
     return window.location.origin;
