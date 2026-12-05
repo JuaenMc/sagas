@@ -100,6 +100,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
             paymentMethod: mappedPaymentMethod,
             paymentMethodLabel,
             trackingCode: o.trackingCode || o.tracking_code || undefined,
+            nfeKey44: o.nfeKey44 ? String(o.nfeKey44).trim() : null,
+            nfeNumber: o.nfeNumber || null,
+            nfeStatus: o.nfeStatus || (o.nfeKey44 ? 'AUTORIZADA' : null),
+            danfeUrl: o.danfeUrl || (o.nfeKey44 ? `/api/orders/${o.id}/danfe` : null),
             estimatedDelivery: 'Em até 2 dias úteis',
             deliveryAddress: o.deliveryAddress
               ? (typeof o.deliveryAddress === 'string'
@@ -145,6 +149,20 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
     } catch (err: any) {
       console.error('Cancel order error:', err);
       showToast(err.message || 'Erro ao cancelar pedido.');
+    }
+  };
+
+  const handleOpenOrderDanfe = async (order: Order) => {
+    if (!order.nfeKey44) return;
+    try {
+      showToast('Abrindo Nota Fiscal (DANFE)...');
+      const pdfBlob = await erpClient.fetchOrderDanfeBlob(order.id);
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err: any) {
+      console.error('DANFE download error:', err);
+      showToast(err?.message || 'Não foi possível abrir o DANFE no momento.');
     }
   };
 
@@ -440,21 +458,23 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                         Cancelar
                       </button>
                     )}
-                    <button
-                      onClick={() => {
-                        const nfeNum = (order as any).nfeNumber;
-                        const nfeKey = (order as any).nfeKey44;
-                        if (nfeKey) {
-                          showToast(`NF-e nº ${nfeNum || ''} (Chave: ${String(nfeKey).slice(0, 12)}...) disponível.`);
-                        } else {
-                          showToast(`Nota fiscal (NF-e) do pedido ${order.orderNumber} aguardando emissão.`);
-                        }
-                      }}
-                      className="p-1.5 rounded-lg border border-sagas-border text-sagas-stone hover:text-sagas-ink hover:bg-sagas-borderSoft transition"
-                      title="Ver Nota Fiscal"
-                    >
-                      <FileText size={16} />
-                    </button>
+                    {order.nfeKey44 ? (
+                      <button
+                        onClick={() => handleOpenOrderDanfe(order)}
+                        className="px-2.5 py-1.5 rounded-lg bg-sagas-sageSoft hover:bg-sagas-sageSoft/80 border border-sagas-border text-sagas-sage text-xs font-semibold transition flex items-center gap-1"
+                        title={`Abrir DANFE NF-e nº ${order.nfeNumber || ''}`}
+                      >
+                        <FileText size={13} />
+                        <span>Ver Nota Fiscal</span>
+                      </button>
+                    ) : order.status !== 'cancelado' ? (
+                      <span
+                        className="px-2 py-1 rounded-full bg-sagas-image text-sagas-stone text-[10px] font-medium"
+                        title="A nota fiscal será liberada automaticamente após a emissão"
+                      >
+                        NF-e em processamento
+                      </span>
+                    ) : null}
                     <a
                       href={createWhatsAppUrl(
                         storeSettings.whatsappNumber || '556791188356',

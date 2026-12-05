@@ -439,6 +439,35 @@ export async function getOrderById(orderId: string): Promise<any | null> {
   }
 }
 
+/**
+ * 7b. GET /api/orders/:id/danfe
+ * Baixa o DANFE PDF real do pedido (disponível somente quando nfeKey44 existir).
+ */
+export async function fetchOrderDanfeBlob(orderId: string): Promise<Blob> {
+  const currentBase = resolveBackendUrl();
+  const url = `${currentBase}/api/orders/${encodeURIComponent(orderId)}/danfe`;
+  const authToken =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('sagas_auth_token') : null;
+  const guestOrderToken =
+    typeof sessionStorage !== 'undefined'
+      ? sessionStorage.getItem('sagas_guest_order_token')
+      : null;
+
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/pdf',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(guestOrderToken ? { 'X-Order-Token': guestOrderToken } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    await throwHttpError(res);
+  }
+  return res.blob();
+}
+
 // ============================================================================
 // 8. AUTENTICAÇÃO REAL (JWT + Neon DB)
 // ============================================================================
@@ -737,6 +766,7 @@ export const apiClient = {
   cancelOrder,
   getOrders,
   getOrderById,
+  fetchOrderDanfeBlob,
   registerUser,
   loginUser,
   getMe,

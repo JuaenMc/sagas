@@ -127,6 +127,10 @@ export interface ErpOrder {
   trackingCode?: string | null;
   deliveryAddress?: any | null;
   address?: any | null;
+  nfeKey44?: string | null;
+  nfeNumber?: string | null;
+  nfeStatus?: string | null;
+  danfeUrl?: string | null;
 }
 
 export interface ShippingOption {

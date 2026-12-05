@@ -113,6 +113,10 @@ export interface Order {
   trackingCode?: string;
   estimatedDelivery?: string;
   deliveryAddress?: string;
+  nfeKey44?: string | null;
+  nfeNumber?: string | null;
+  nfeStatus?: string | null;
+  danfeUrl?: string | null;
 }
 
 export interface UserProfile {
