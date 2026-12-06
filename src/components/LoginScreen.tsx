@@ -13,6 +13,7 @@ import {
   Heart,
   ArrowRight,
 } from 'lucide-react';
+import { WHATSAPP_DISPLAY } from '../lib/whatsapp';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -90,7 +91,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
 
         <button
           type="button"
-          onClick={() => showToast('Suporte SAGAS: atendimento via WhatsApp (67) 9118-8356')}
+          onClick={() => showToast(`Suporte SAGAS: atendimento via WhatsApp ${WHATSAPP_DISPLAY}`)}
           className="w-10 h-10 flex items-center justify-center rounded-full text-gray-500 hover:text-[#F87161] hover:bg-white/80 transition-colors cursor-pointer"
           aria-label="Ajuda"
         >

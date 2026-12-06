@@ -1,6 +1,7 @@
 import React from 'react';
 import { useCart } from '../context/CartContext';
 import { ShieldCheck, Truck, RotateCcw, CreditCard, MessageCircle, Lock } from 'lucide-react';
+import { resolveWhatsAppNumber, formatWhatsAppDisplay, createWhatsAppUrl } from '../lib/whatsapp';
 
 export const Footer: React.FC = () => {
   const { setCurrentTab, openSubScreen, setSearchQuery, storeSettings } = useCart();
@@ -10,7 +11,8 @@ export const Footer: React.FC = () => {
     setCurrentTab('categorias');
   };
 
-  const whatsapp = storeSettings?.whatsappNumber || '556791188356';
+  const whatsapp = resolveWhatsAppNumber(storeSettings?.whatsappNumber);
+  const whatsappDisplay = formatWhatsAppDisplay(whatsapp);
 
   return (
     <footer className="w-full bg-[#2D3142] text-white pt-12 pb-24 md:pb-12 mt-auto">
@@ -130,15 +132,16 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
-                  href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(
+                  href={createWhatsAppUrl(
+                    whatsapp,
                     'Olá, gostaria de tirar uma dúvida sobre meu pedido na SAGAS'
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition flex items-center gap-1.5 text-[#A8C686] font-semibold"
                 >
                   <MessageCircle size={14} />
-                  <span>WhatsApp: (67) 9118-8356</span>
+                  <span>WhatsApp: {whatsappDisplay}</span>
                 </a>
               </li>
               <li className="text-[11px] text-white/45">Segunda a Sexta: 08:00 às 18:00</li>

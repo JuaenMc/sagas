@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import { X, Check, Copy, ShieldCheck, Lock, Truck, CreditCard, MessageCircle } from 'lucide-react';
-import { generatePixBrCode } from '../lib/pix';
-import { createWhatsAppUrl } from '../lib/whatsapp';
+import {
+  generatePixBrCode,
+  resolveStorePixKey,
+  DEFAULT_PIX_MERCHANT_NAME,
+  DEFAULT_PIX_MERCHANT_CITY,
+} from '../lib/pix';
+import { createWhatsAppUrl, resolveWhatsAppNumber } from '../lib/whatsapp';
 
 export const CheckoutModal: React.FC = () => {
   const { 
@@ -25,23 +30,15 @@ export const CheckoutModal: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [completedOrderNumber, setCompletedOrderNumber] = useState<string | null>(null);
 
-  const envPixKey = (() => {
-    try {
-      // @ts-ignore
-      return String(import.meta?.env?.VITE_PIX_KEY || '').trim();
-    } catch {
-      return '';
-    }
-  })();
-  const resolvedPixKey = (storeSettings.pixKey || envPixKey || '').trim();
+  const resolvedPixKey = resolveStorePixKey(storeSettings.pixKey);
 
   const pixBrCode = useMemo(() => {
     if (!resolvedPixKey) return '';
     try {
       return generatePixBrCode({
         pixKey: resolvedPixKey,
-        merchantName: storeSettings.merchantName || 'SAGAS MODA',
-        merchantCity: storeSettings.merchantCity || 'SAO PAULO',
+        merchantName: storeSettings.merchantName || DEFAULT_PIX_MERCHANT_NAME,
+        merchantCity: storeSettings.merchantCity || DEFAULT_PIX_MERCHANT_CITY,
         amount: pixTotal,
         txId: (completedOrderNumber || currentOrderNumber || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***',
       });
@@ -52,7 +49,7 @@ export const CheckoutModal: React.FC = () => {
 
   if (!isCheckoutOpen) return null;
 
-  const whatsapp = storeSettings?.whatsappNumber || '556791188356';
+  const whatsapp = resolveWhatsAppNumber(storeSettings?.whatsappNumber);
 
   const handleCopyPix = async () => {
     if (!pixBrCode) return;

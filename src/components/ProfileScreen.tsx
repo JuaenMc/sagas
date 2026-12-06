@@ -15,6 +15,11 @@ import {
   Database,
   Heart,
 } from 'lucide-react';
+import {
+  resolveWhatsAppNumber,
+  formatWhatsAppDisplay,
+  createWhatsAppUrl,
+} from '../lib/whatsapp';
 
 export const ProfileScreen: React.FC = () => {
   const {
@@ -28,10 +33,13 @@ export const ProfileScreen: React.FC = () => {
     selectedAddress,
     products,
     favorites,
+    storeSettings,
   } = useCart();
 
   const isLoggedIn = Boolean(currentUser || firebaseAuthUser);
   const user = currentUser || firebaseAuthUser;
+  const whatsapp = resolveWhatsAppNumber(storeSettings?.whatsappNumber);
+  const whatsappDisplay = formatWhatsAppDisplay(whatsapp);
 
   const handleLogout = () => {
     if (confirm('Deseja realmente sair da sua conta SAGAS?')) {
@@ -72,7 +80,7 @@ export const ProfileScreen: React.FC = () => {
               </button>
             </div>
             <p className="text-[11px] text-sagas-stone">
-              Frete grátis acima de R$ 199 • 5% OFF no PIX • WhatsApp (67) 9118-8356
+              Frete grátis acima de R$ 199 • 5% OFF no PIX • WhatsApp {whatsappDisplay}
             </p>
           </section>
         ) : (
@@ -279,7 +287,7 @@ export const ProfileScreen: React.FC = () => {
             </button>
 
             <a
-              href="https://wa.me/556791188356"
+              href={createWhatsAppUrl(whatsapp, 'Olá! Gostaria de atendimento da SAGAS Brasil Moda.')}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-between p-3.5 hover:bg-sagas-linen transition text-left"
@@ -290,7 +298,7 @@ export const ProfileScreen: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-xs font-semibold block">Atendimento WhatsApp</span>
-                  <span className="text-[11px] text-sagas-stone">(67) 9118-8356</span>
+                  <span className="text-[11px] text-sagas-stone">{whatsappDisplay}</span>
                 </div>
               </div>
               <ChevronRight size={16} className="text-sagas-stone" />

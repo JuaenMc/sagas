@@ -1,5 +1,14 @@
 import { Order, DeliveryAddress } from '../types';
 
+const getViteEnv = (key: string): string => {
+  try {
+    // @ts-ignore
+    return String(import.meta?.env?.[key] || '').trim();
+  } catch {
+    return '';
+  }
+};
+
 /**
  * Normaliza o número de telefone removendo caracteres não numéricos
  * Adiciona 55 (Brasil) se não tiver DDI
@@ -11,6 +20,28 @@ export function cleanPhoneNumber(phone: string): string {
     return digits;
   }
   return `55${digits}`;
+}
+
+export const DEFAULT_WHATSAPP_NUMBER =
+  cleanPhoneNumber(getViteEnv('VITE_WHATSAPP_NUMBER')) || '5567991188356';
+
+export const WHATSAPP_DISPLAY = '(67) 99118-8356';
+
+export function resolveWhatsAppNumber(configured?: string | null): string {
+  const normalized = cleanPhoneNumber(configured || '');
+  return normalized || DEFAULT_WHATSAPP_NUMBER;
+}
+
+export function formatWhatsAppDisplay(phone?: string | null): string {
+  const digits = resolveWhatsAppNumber(phone);
+  const local = digits.startsWith('55') ? digits.slice(2) : digits;
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  }
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  }
+  return WHATSAPP_DISPLAY;
 }
 
 /**

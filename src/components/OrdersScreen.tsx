@@ -18,7 +18,7 @@ import {
   MapPin,
   MessageCircle,
 } from 'lucide-react';
-import { createWhatsAppUrl } from '../lib/whatsapp';
+import { createWhatsAppUrl, resolveWhatsAppNumber } from '../lib/whatsapp';
 
 interface OrdersScreenProps {
   onBack?: () => void;
@@ -513,7 +513,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                     ) : null}
                     <a
                       href={createWhatsAppUrl(
-                        storeSettings.whatsappNumber || '556791188356',
+                        resolveWhatsAppNumber(storeSettings.whatsappNumber),
                         `Olá! Gostaria de informações sobre meu pedido *${order.orderNumber}* (${order.items.length} itens, Total R$ ${order.total.toFixed(2).replace('.', ',')}) na Sagas Brasil Moda.`
                       )}
                       target="_blank"

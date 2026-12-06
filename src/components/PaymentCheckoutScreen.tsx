@@ -16,8 +16,18 @@ import {
   MapPin,
   MessageCircle,
 } from 'lucide-react';
-import { createWhatsAppUrl, generateOrderWhatsAppMessage } from '../lib/whatsapp';
-import { generatePixBrCode } from '../lib/pix';
+import {
+  createWhatsAppUrl,
+  generateOrderWhatsAppMessage,
+  resolveWhatsAppNumber,
+  formatWhatsAppDisplay,
+} from '../lib/whatsapp';
+import {
+  generatePixBrCode,
+  resolveStorePixKey,
+  DEFAULT_PIX_MERCHANT_NAME,
+  DEFAULT_PIX_MERCHANT_CITY,
+} from '../lib/pix';
 import { Order } from '../types';
 import apiClient from '../services/apiClient';
 
@@ -84,15 +94,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       : `R$ ${shipping.toFixed(2).replace('.', ',')}`
     : 'A calcular';
 
-  const envPixKey = (() => {
-    try {
-      // @ts-ignore
-      return String(import.meta?.env?.VITE_PIX_KEY || '').trim();
-    } catch {
-      return '';
-    }
-  })();
-  const resolvedPixKey = (storeSettings.pixKey || envPixKey || '').trim();
+  const resolvedPixKey = resolveStorePixKey(storeSettings.pixKey);
   const isStaticPix = !dynamicPixCode;
 
   const pixBrCode = useMemo(() => {
@@ -104,8 +106,8 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
         : stableTxIdRef.current;
       return generatePixBrCode({
         pixKey: resolvedPixKey,
-        merchantName: storeSettings.merchantName || 'SAGAS MODA',
-        merchantCity: storeSettings.merchantCity || 'SAO PAULO',
+        merchantName: storeSettings.merchantName || DEFAULT_PIX_MERCHANT_NAME,
+        merchantCity: storeSettings.merchantCity || DEFAULT_PIX_MERCHANT_CITY,
         amount: completedOrderData?.total ?? pixTotal,
         txId: txIdSource || '***',
       });
@@ -328,7 +330,8 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
     }
   };
 
-  const whatsapp = storeSettings?.whatsappNumber || '556791188356';
+  const whatsapp = resolveWhatsAppNumber(storeSettings?.whatsappNumber);
+  const whatsappDisplay = formatWhatsAppDisplay(whatsapp);
 
   return (
     <div className="flex flex-col w-full text-sagas-ink pb-28 animate-fade-in">
@@ -421,7 +424,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
               className="w-full py-3.5 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition"
             >
               <MessageCircle size={16} />
-              Enviar comprovante via WhatsApp ((67) 9118-8356)
+              Enviar comprovante via WhatsApp ({whatsappDisplay})
             </a>
             <button
               type="button"

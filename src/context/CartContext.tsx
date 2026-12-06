@@ -7,6 +7,13 @@ import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/aut
 import { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from 'firebase/firestore';
 import { erpClient } from '../services/erpClient';
 import apiClient from '../services/apiClient';
+import {
+  DEFAULT_PIX_KEY,
+  DEFAULT_PIX_KEY_TYPE,
+  DEFAULT_PIX_MERCHANT_NAME,
+  DEFAULT_PIX_MERCHANT_CITY,
+} from '../lib/pix';
+import { DEFAULT_WHATSAPP_NUMBER } from '../lib/whatsapp';
 
 interface CartContextType {
   cart: CartItem[];
@@ -127,12 +134,12 @@ interface CartContextType {
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'Sagas Brasil Moda',
-  whatsappNumber: '',
-  pixKey: '',
-  pixKeyType: 'email',
+  whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+  pixKey: DEFAULT_PIX_KEY,
+  pixKeyType: DEFAULT_PIX_KEY_TYPE,
   bankName: 'Mercado Pago (MEI)',
-  merchantName: 'SAGAS Moda',
-  merchantCity: 'São Paulo',
+  merchantName: DEFAULT_PIX_MERCHANT_NAME,
+  merchantCity: DEFAULT_PIX_MERCHANT_CITY,
   mercadoPagoPublicKey: '',
   gatewayMode: 'pix_chave'
 };
@@ -237,7 +244,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
     try {
       const saved = localStorage.getItem('sagas_store_settings');
-      if (saved) return { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) };
+      if (saved) {
+        const merged: StoreSettings = { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) };
+        if (!merged.pixKey?.trim()) merged.pixKey = DEFAULT_PIX_KEY;
+        if (!merged.merchantName?.trim()) merged.merchantName = DEFAULT_PIX_MERCHANT_NAME;
+        if (!merged.merchantCity?.trim()) merged.merchantCity = DEFAULT_PIX_MERCHANT_CITY;
+        if (!merged.whatsappNumber?.trim()) merged.whatsappNumber = DEFAULT_WHATSAPP_NUMBER;
+        return merged;
+      }
     } catch (e) {
       // ignore
     }

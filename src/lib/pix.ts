@@ -3,6 +3,24 @@
  * Permite copiar e colar no app de qualquer banco brasileiro (Nubank, Inter, Bradesco, Itaú, etc.)
  */
 
+const getViteEnv = (key: string): string => {
+  try {
+    // @ts-ignore
+    return String(import.meta?.env?.[key] || '').trim();
+  } catch {
+    return '';
+  }
+};
+
+export const DEFAULT_PIX_KEY = getViteEnv('VITE_PIX_KEY') || 'juaen.mc@gmail.com';
+export const DEFAULT_PIX_KEY_TYPE = 'email' as const;
+export const DEFAULT_PIX_MERCHANT_NAME = 'SAGAS MODA';
+export const DEFAULT_PIX_MERCHANT_CITY = 'SAO PAULO';
+
+export function resolveStorePixKey(configuredKey?: string | null): string {
+  return (configuredKey || '').trim() || DEFAULT_PIX_KEY;
+}
+
 function formatField(id: string, value: string): string {
   const len = String(value.length).padStart(2, '0');
   return `${id}${len}${value}`;

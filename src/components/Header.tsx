@@ -14,6 +14,7 @@ import {
   Flame,
   Layers,
 } from 'lucide-react';
+import { WHATSAPP_DISPLAY } from '../lib/whatsapp';
 
 export const Header: React.FC = () => {
   const {
@@ -428,7 +429,7 @@ export const Header: React.FC = () => {
             <div className="p-4 border-t border-[#EDEAE4] bg-[#FAF7F2] text-[11px] text-[#6B7280] flex flex-col gap-1">
               <span className="font-extrabold text-[#FF6B5B]">SAGAS BRASIL</span>
               <span>Moda feminina & infantil com conforto e estilo</span>
-              <span>WhatsApp: (67) 9118-8356</span>
+              <span>WhatsApp: {WHATSAPP_DISPLAY}</span>
             </div>
           </aside>
         </div>
