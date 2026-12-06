@@ -12,8 +12,8 @@ export default {
       },
       colors: {
         sagas: {
-          linen: '#FAF7F2',
-          bg: '#FAF7F2',
+          linen: '#FAF9F6',
+          bg: '#FAF9F6',
           white: '#FFFFFF',
           card: '#FFFFFF',
           border: '#F0EBE3',

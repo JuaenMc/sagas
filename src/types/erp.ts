@@ -10,6 +10,7 @@ export interface ProductVariation {
   stock: number;
   price: number;
   barcodeEan13?: string;
+  gtin?: string;
 }
 
 export interface Product {
@@ -29,6 +30,8 @@ export interface Product {
   brand?: string;
   type?: string;
   weightGrams?: number;
+  ncm?: string;
+  gtin?: string;
 }
 
 export interface StockLocation {

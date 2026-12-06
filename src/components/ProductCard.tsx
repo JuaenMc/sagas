@@ -23,8 +23,18 @@ const isTechnicalBadge = (badge?: string) => {
   );
 };
 
+const resolveEffectiveStock = (product: Product): number => {
+  if (typeof product.stock === 'number' && !Number.isNaN(product.stock)) {
+    return product.stock;
+  }
+  if (product.variations && product.variations.length > 0) {
+    return product.variations.reduce((sum, v) => sum + (v.stock || 0), 0);
+  }
+  return product.inStock ? 1 : 0;
+};
+
 const shortOfferBadge = (product: Product, highlightBadge?: string): string | null => {
-  if ((product.stock ?? 1) <= 0) return 'Esgotado';
+  if (resolveEffectiveStock(product) <= 0) return 'Esgotado';
   if (product.discountPercent && product.discountPercent > 0) {
     return `-${product.discountPercent}%`;
   }
@@ -53,7 +63,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const favorited = isFavorite(product.id);
   const displayImg = product.coverImageUrl || product.images?.[0] || '';
   const displayName = product.title || product.name;
-  const isOutOfStock = (product.stock ?? 1) <= 0;
+  const isOutOfStock = resolveEffectiveStock(product) <= 0;
   const badge = shortOfferBadge(product, highlightBadge);
   const pixPrice = product.price * 0.95;
 

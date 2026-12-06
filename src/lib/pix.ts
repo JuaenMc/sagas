@@ -43,16 +43,23 @@ export function generatePixBrCode({
   const cleanName = (merchantName || 'SAGAS MODA')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .trim()
     .toUpperCase()
-    .slice(0, 25);
+    .slice(0, 25) || 'SAGAS MODA';
 
   const cleanCity = (merchantCity || 'SAO PAULO')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .trim()
     .toUpperCase()
-    .slice(0, 15);
+    .slice(0, 15) || 'SAO PAULO';
 
   const cleanKey = pixKey.trim();
+  const cleanTxId = txId === '***'
+    ? '***'
+    : txId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
 
   // 26: Merchant Account Information (GUI + Key)
   const gui = formatField('00', 'br.gov.bcb.pix');
@@ -76,7 +83,7 @@ export function generatePixBrCode({
     formatField('60', cleanCity); // City
 
   // Additional Data (TxID)
-  const additionalData = formatField('05', txId);
+  const additionalData = formatField('05', cleanTxId);
   payload += formatField('62', additionalData);
 
   // 63: CRC16

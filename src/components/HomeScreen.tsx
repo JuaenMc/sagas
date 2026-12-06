@@ -193,12 +193,18 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {searchFilteredProducts.length === 0 ? (
-            <div className="py-16 text-center bg-white rounded-3xl border border-[#EDEAE4] flex flex-col items-center gap-3 shadow-xs">
+            <div className="py-16 px-6 text-center bg-white rounded-2xl border border-[#EDEAE4] flex flex-col items-center gap-3 shadow-soft">
               <PackageOpen size={32} className="text-[#6B7280]/50" />
               <h3 className="text-lg font-extrabold text-[#2D3142]">Nenhum produto encontrado</h3>
               <p className="text-sm text-[#6B7280] max-w-sm">
                 Não encontramos peças correspondentes a “{searchQuery}”.
               </p>
+              <button
+                onClick={() => setSearchQuery('')}
+                className="mt-1 px-5 py-2.5 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-extrabold transition"
+              >
+                Limpar busca
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
@@ -266,8 +272,8 @@ export const HomeScreen: React.FC = () => {
               </div>
             </section>
           ) : allProducts.length === 0 ? (
-            <section className="py-16 px-6 rounded-3xl border border-[#EDEAE4] bg-white shadow-xs flex flex-col items-center justify-center text-center w-full mb-10">
-              <div className="w-14 h-14 rounded-full bg-[#FAF7F2] border border-[#EDEAE4] flex items-center justify-center mb-4">
+            <section className="py-16 px-6 rounded-2xl border border-[#EDEAE4] bg-white shadow-soft flex flex-col items-center justify-center text-center w-full mb-10">
+              <div className="w-14 h-14 rounded-full bg-[#FAF9F6] border border-[#EDEAE4] flex items-center justify-center mb-4">
                 <PackageOpen size={26} className="text-[#6B7280]" />
               </div>
               <h2 className="text-xl font-extrabold text-[#2D3142]">Nenhum produto cadastrado ainda</h2>

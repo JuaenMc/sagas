@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SAGAS.MODA">
+  <defs>
+    <linearGradient id="warmSolar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B5B" />
+      <stop offset="55%" stop-color="#E4602C" />
+      <stop offset="100%" stop-color="#F4A26B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#warmSolar)" />
+  <circle cx="50" cy="14" r="5" fill="#A8C686" />
+  <path
+    d="M41.8 23.2c-.8-3.6-4.1-5.8-9.5-5.8-5.1 0-8.6 2.1-8.6 5.2 0 2.5 1.8 3.9 6.3 4.8l5.1 1c7.5 1.5 11.4 4.8 11.4 10.6 0 6.8-5.9 11.4-14.8 11.4-8.8 0-14.7-4.3-15.6-11.2h6.8c.8 3.8 4 5.9 8.9 5.9 4.9 0 8-2.1 8-5.4 0-2.7-1.9-4.1-6.9-5.1l-4.9-1c-7.1-1.4-10.7-4.8-10.7-10.3 0-6.5 5.8-11.1 14.9-11.1 8.5 0 14.1 4.2 15 11h-5.4z"
+    fill="#FAF9F6"
+  />
+</svg>

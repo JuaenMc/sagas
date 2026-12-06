@@ -179,11 +179,12 @@ export const ComboSuggestionsScreen: React.FC<ComboSuggestionsScreenProps> = ({ 
             </p>
           </div>
         ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {filteredComboProducts.map(product => {
             const isAdded = addedItems.includes(product.id);
             const favorited = isFavorite(product.id);
             const imageUrl = product.coverImageUrl || product.images?.[0] || '';
+            const isOutOfStock = (product.stock ?? 0) <= 0;
             return (
               <article
                 key={product.id}
@@ -222,16 +223,20 @@ export const ComboSuggestionsScreen: React.FC<ComboSuggestionsScreenProps> = ({ 
 
                 <div className="flex flex-col flex-1 justify-between">
                   <div onClick={() => openProductDetail(product)} className="cursor-pointer">
-                    <div className="flex items-center gap-1 mb-1">
-                      <Star size={12} className="text-amber-500 fill-amber-500" />
-                      <span className="text-xs font-bold text-sagas-ink">{product.rating}</span>
-                      <span className="text-[10px] text-sagas-stone">({product.reviewsCount})</span>
-                    </div>
+                    {product.rating > 0 && (
+                      <div className="flex items-center gap-1 mb-1">
+                        <Star size={12} className="text-[#F4A26B] fill-[#F4A26B]" />
+                        <span className="text-xs font-bold text-sagas-ink">{product.rating.toFixed(1)}</span>
+                        {product.reviewsCount > 0 && (
+                          <span className="text-[10px] text-sagas-stone">({product.reviewsCount})</span>
+                        )}
+                      </div>
+                    )}
                     <h3 className="text-xs font-bold text-sagas-ink line-clamp-1">
                       {product.name}
                     </h3>
                     <p className="text-[11px] text-sagas-stone truncate mt-0.5">
-                      {product.subCategory || 'Tecido respirável leve'}
+                      {product.subCategory || product.category || 'Catálogo'}
                     </p>
                   </div>
 
@@ -251,13 +256,16 @@ export const ComboSuggestionsScreen: React.FC<ComboSuggestionsScreenProps> = ({ 
 
                     <button
                       type="button"
-                      onClick={() => handleQuickAdd(product)}
+                      disabled={isOutOfStock}
+                      onClick={() => !isOutOfStock && handleQuickAdd(product)}
                       className={`w-9 h-9 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-all ${
-                        isAdded
-                          ? 'bg-[#2F5D46] text-white'
-                          : 'bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white'
+                        isOutOfStock
+                          ? 'bg-sagas-image text-sagas-stone cursor-not-allowed'
+                          : isAdded
+                            ? 'bg-[#2F5D46] text-white'
+                            : 'bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white'
                       }`}
-                      aria-label="Adicionar ao Combo"
+                      aria-label={isOutOfStock ? 'Produto esgotado' : 'Adicionar ao Combo'}
                     >
                       {isAdded ? <Check size={16} /> : <Plus size={18} />}
                     </button>

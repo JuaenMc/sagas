@@ -69,12 +69,65 @@ export function generateProductJsonLd(product: Product) {
       ? product.stock
       : (product.variations || []).reduce((acc, v) => acc + (v.stock || 0), 0);
 
+  const gtinValue = (
+    product.gtin ||
+    (product.variations || []).find((v) => v.barcodeEan13?.trim() || v.gtin?.trim())?.barcodeEan13 ||
+    (product.variations || []).find((v) => v.gtin?.trim())?.gtin ||
+    ''
+  ).trim();
+  const ncmValue = (product.ncm || '').trim();
+  const hasRealRating = Number(product.rating || 0) > 0 && Number(product.reviewsCount || 0) > 0;
+
+  const additionalProperty: Array<{ '@type': string; name: string; value: string }> = [
+    {
+      '@type': 'PropertyValue',
+      name: 'season',
+      value: semantic.season,
+    },
+    {
+      '@type': 'PropertyValue',
+      name: 'sizeSystem',
+      value: 'BR (Padrão ABNT Brasil)',
+    },
+    {
+      '@type': 'PropertyValue',
+      name: 'occasion',
+      value: semantic.occasion.join(', '),
+    },
+    {
+      '@type': 'PropertyValue',
+      name: 'fit',
+      value: semantic.fit,
+    },
+    {
+      '@type': 'PropertyValue',
+      name: 'careInstructions',
+      value: semantic.careInstructions,
+    },
+    {
+      '@type': 'PropertyValue',
+      name: 'agenticCommerceApiEndpoint',
+      value: `https://erpsagas.onrender.com/api/v2/agent/inventory/${encodeURIComponent(
+        product.sku || (product as any).masterSku || product.id
+      )}`,
+    },
+  ];
+
+  if (ncmValue) {
+    additionalProperty.push({
+      '@type': 'PropertyValue',
+      name: 'NCM',
+      value: ncmValue,
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     '@id': `https://sagas.moda/?product=${encodeURIComponent(product.id)}#product`,
     name: product.name,
     sku: product.sku || (product as any).masterSku || `SAG-${product.id}`,
+    ...(gtinValue ? (gtinValue.length === 13 ? { gtin13: gtinValue } : { gtin: gtinValue }) : {}),
     productID: product.id,
     description: `${product.name} da marca SAGAS.MODA (${product.category}). Confeccionado em ${semantic.material}, ${semantic.fit}, indicado para ${semantic.occasion.join(', ')} na estação ${semantic.season}. Tamanhos padrão brasileiro (${semantic.sizeSystem}): ${availableSizes}. ${product.description || ''}`.trim(),
     image: product.images && product.images.length > 0 ? product.images : [],
@@ -95,50 +148,21 @@ export function generateProductJsonLd(product: Product) {
     },
     brand: {
       '@type': 'Brand',
-      name: 'SAGAS.MODA',
+      name: product.brand || 'SAGAS.MODA',
       url: 'https://sagas.moda',
     },
-    additionalProperty: [
-      {
-        '@type': 'PropertyValue',
-        name: 'season',
-        value: semantic.season,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'sizeSystem',
-        value: 'BR (Padrão ABNT Brasil)',
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'occasion',
-        value: semantic.occasion.join(', '),
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'fit',
-        value: semantic.fit,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'careInstructions',
-        value: semantic.careInstructions,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'agenticCommerceApiEndpoint',
-        value: `https://erpsagas.onrender.com/api/v2/agent/inventory/${encodeURIComponent(
-          product.sku || (product as any).masterSku || product.id
-        )}`,
-      },
-    ],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: String(product.rating || 4.9),
-      reviewCount: String(Math.max(1, product.reviewsCount || 24)),
-      bestRating: '5',
-      worstRating: '1',
-    },
+    additionalProperty,
+    ...(hasRealRating
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: String(product.rating),
+            reviewCount: String(product.reviewsCount),
+            bestRating: '5',
+            worstRating: '1',
+          },
+        }
+      : {}),
     offers: {
       '@type': 'Offer',
       url: `https://sagas.moda/?product=${encodeURIComponent(product.id)}`,
@@ -147,7 +171,7 @@ export function generateProductJsonLd(product: Product) {
       priceValidUntil: '2027-12-31',
       itemCondition: 'https://schema.org/NewCondition',
       availability:
-        totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+        totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       inventoryLevel: {
         '@type': 'QuantitativeValue',
         value: totalStock,
@@ -279,13 +303,27 @@ export function injectJsonLdScript(scriptId: string, schemaObject: Record<string
   scriptEl.textContent = JSON.stringify(schemaObject, null, 2);
 }
 
+export function removeJsonLdScript(scriptId: string) {
+  if (typeof document === 'undefined') return;
+  const scriptEl = document.getElementById(scriptId);
+  if (scriptEl) {
+    scriptEl.remove();
+  }
+}
+
+export const DEFAULT_OG_IMAGE = 'https://sagas.moda/og-image.png';
+export const DEFAULT_SITE_URL = 'https://sagas.moda/';
+
 /**
- * Atualiza Meta Tags otimizadas para síntese de LLMs (respostas diretas e estruturadas)
+ * Atualiza Title, Meta Description, Canonical e Open Graph / Twitter Cards dinamicamente
  */
 export function updateLlmoMetaTags(options: {
   title: string;
   description: string;
   canonicalUrl?: string;
+  ogType?: 'website' | 'product' | 'article';
+  ogUrl?: string;
+  ogImage?: string;
 }) {
   if (typeof document === 'undefined') return;
   document.title = options.title;
@@ -300,7 +338,29 @@ export function updateLlmoMetaTags(options: {
     el.setAttribute('content', content);
   };
 
+  const resolvedUrl =
+    options.ogUrl ||
+    options.canonicalUrl ||
+    (typeof window !== 'undefined' && window.location?.href ? window.location.href : DEFAULT_SITE_URL);
+  const resolvedImage =
+    options.ogImage && options.ogImage.trim().length > 0 ? options.ogImage.trim() : DEFAULT_OG_IMAGE;
+  const resolvedType = options.ogType || 'website';
+
   setMeta('meta[name="description"]', 'name', 'description', options.description);
   setMeta('meta[property="og:title"]', 'property', 'og:title', options.title);
   setMeta('meta[property="og:description"]', 'property', 'og:description', options.description);
+  setMeta('meta[property="og:type"]', 'property', 'og:type', resolvedType);
+  setMeta('meta[property="og:url"]', 'property', 'og:url', resolvedUrl);
+  setMeta('meta[property="og:image"]', 'property', 'og:image', resolvedImage);
+  setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', options.title);
+  setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', options.description);
+  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedImage);
+
+  let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!canonicalEl) {
+    canonicalEl = document.createElement('link');
+    canonicalEl.setAttribute('rel', 'canonical');
+    document.head.appendChild(canonicalEl);
+  }
+  canonicalEl.setAttribute('href', options.canonicalUrl || resolvedUrl);
 }

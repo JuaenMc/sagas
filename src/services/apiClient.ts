@@ -146,36 +146,64 @@ export function resolveColorHex(colorName: string): string {
  */
 export function mapErpProductToStoreProduct(raw: any): StoreProduct {
   const title = raw.title || raw.name || 'Produto SAGAS';
-  const price = typeof raw.price === 'number' ? raw.price : parseFloat(raw.price) || 0;
-  const costPrice = typeof raw.costPrice === 'number' ? raw.costPrice : raw.costPrice ? parseFloat(raw.costPrice) : undefined;
-  const stock = typeof raw.stock === 'number' ? raw.stock : parseInt(raw.stock, 10) || 0;
+  const parsedPrice = typeof raw.price === 'number' ? raw.price : parseFloat(raw.price);
+  const price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+  const parsedCost = typeof raw.costPrice === 'number' ? raw.costPrice : raw.costPrice ? parseFloat(raw.costPrice) : NaN;
+  const costPrice = Number.isFinite(parsedCost) ? parsedCost : undefined;
 
-  // Imagens: priorizar coverImageUrl, depois array images, com fallback elegante
+  // Imagens exclusivamente vindas da API (sem fallback fictício)
   const images: string[] = [];
-  if (raw.coverImageUrl) {
-    images.push(raw.coverImageUrl);
+  if (typeof raw.coverImageUrl === 'string' && raw.coverImageUrl.trim()) {
+    images.push(raw.coverImageUrl.trim());
   }
   if (Array.isArray(raw.images)) {
     raw.images.forEach((img: any) => {
-      const url = typeof img === 'string' ? img : img?.url;
+      const url = typeof img === 'string' ? img.trim() : typeof img?.url === 'string' ? img.url.trim() : '';
       if (url && !images.includes(url)) {
         images.push(url);
       }
     });
   }
-  
 
-  // Mapear variações
+  // Mapear variações (incluindo GTIN/EAN-13 quando fornecido pela API)
   const rawVariations: any[] = Array.isArray(raw.variations) ? raw.variations : [];
-  const mappedVariations: ProductVariation[] = rawVariations.map((v: any, index: number) => ({
-    id: v.id || `var-${raw.id}-${v.sku || index}`,
-    sku: v.sku || `${raw.masterSku || 'SKU'}-${v.size || 'U'}-${v.color || 'U'}`,
-    size: v.size || 'Único',
-    color: v.color || 'Única',
-    stock: typeof v.stock === 'number' ? v.stock : parseInt(v.stock, 10) || 0,
-    price: typeof v.price === 'number' ? v.price : parseFloat(v.price) || price,
-    barcodeEan13: v.barcodeEan13 || '',
-  }));
+  const mappedVariations: ProductVariation[] = rawVariations.map((v: any, index: number) => {
+    const varGtin = String(v.barcodeEan13 || v.gtin || v.ean13 || v.ean || '').trim();
+    const parsedVarStock = typeof v.stock === 'number' ? v.stock : Number.parseInt(String(v.stock ?? ''), 10);
+    const parsedVarPrice = typeof v.price === 'number' ? v.price : parseFloat(v.price);
+    return {
+      id: v.id || `var-${raw.id}-${v.sku || index}`,
+      sku: v.sku || `${raw.masterSku || 'SKU'}-${v.size || 'U'}-${v.color || 'U'}`,
+      size: v.size || 'Único',
+      color: v.color || 'Única',
+      stock: Number.isFinite(parsedVarStock) ? parsedVarStock : 0,
+      price: Number.isFinite(parsedVarPrice) ? parsedVarPrice : price,
+      barcodeEan13: varGtin || undefined,
+      gtin: varGtin || undefined,
+    };
+  });
+
+  const variationsTotalStock = mappedVariations.reduce((sum, v) => sum + (v.stock || 0), 0);
+  const parsedStock = typeof raw.stock === 'number' ? raw.stock : Number.parseInt(String(raw.stock ?? ''), 10);
+  const stock = Number.isFinite(parsedStock) ? parsedStock : variationsTotalStock;
+
+  // NCM e GTIN somente quando vindos da API (sem mock/fallback fictício)
+  const ncmRaw = typeof raw.ncm === 'string'
+    ? raw.ncm.trim()
+    : typeof raw.fiscal?.ncm === 'string'
+      ? raw.fiscal.ncm.trim()
+      : '';
+  const ncm = ncmRaw || undefined;
+
+  const gtinRaw = String(
+    raw.gtin ||
+      raw.barcodeEan13 ||
+      raw.ean13 ||
+      raw.ean ||
+      mappedVariations.find((v) => v.barcodeEan13 || v.gtin)?.barcodeEan13 ||
+      ''
+  ).trim();
+  const gtin = gtinRaw || undefined;
 
   // Extrair tamanhos e cores únicos
   const sizesFromVars = Array.from(new Set(mappedVariations.map(v => v.size).filter(Boolean)));
@@ -201,12 +229,13 @@ export function mapErpProductToStoreProduct(raw: any): StoreProduct {
   return {
     id: String(raw.id),
     name: title,
+    title,
     brand: raw.brand || 'SAGAS.MODA',
     sku: raw.masterSku,
     coverImageUrl: images[0] || '',
     category: normalizedCategory,
     subCategory: raw.categoryLabel || raw.category || 'Geral',
-    ageGroup: normalizedCategory === 'infantil' ? '2 a 10 anos' : undefined,
+    ageGroup: typeof raw.ageGroup === 'string' && raw.ageGroup.trim() ? raw.ageGroup.trim() : undefined,
     price,
     originalPrice: typeof raw.originalPrice === 'number' ? raw.originalPrice : undefined,
     discountPercent: typeof raw.discountPercent === 'number' ? raw.discountPercent : undefined,
@@ -219,14 +248,16 @@ export function mapErpProductToStoreProduct(raw: any): StoreProduct {
     sizes,
     inStock: stock > 0,
     isComboEligible: Boolean(raw.isComboEligible),
-    description: raw.description || `Produto oficial ${title}. Confeccionado com tecidos selecionados de alto padrão SAGAS.`,
-    fabricInfo: 'Composição de alta qualidade. Conforto e acabamento primoroso.',
-    measurementsInfo: 'Consulte a tabela de medidas SAGAS para referência.',
+    description: typeof raw.description === 'string' ? raw.description.trim() : '',
+    fabricInfo: typeof raw.fabricInfo === 'string' ? raw.fabricInfo.trim() : '',
+    measurementsInfo: typeof raw.measurementsInfo === 'string' && raw.measurementsInfo.trim() ? raw.measurementsInfo.trim() : undefined,
     masterSku: raw.masterSku,
     costPrice,
     stock,
     variations: mappedVariations,
     weightGrams: typeof raw.weightGrams === 'number' ? raw.weightGrams : undefined,
+    ncm,
+    gtin,
   };
 }
 

@@ -26,8 +26,10 @@ import { getProductById } from '../services/apiClient';
 import {
   generateProductJsonLd,
   injectJsonLdScript,
+  removeJsonLdScript,
   updateLlmoMetaTags,
   inferProductSemanticAttributes,
+  DEFAULT_OG_IMAGE,
 } from '../lib/seo-schema-generator';
 
 interface ProductDetailScreenProps {
@@ -150,29 +152,62 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
 
   const activePrice = activeVariation?.price ?? detailedProduct.price ?? 0;
   const activeStock = activeVariation?.stock ?? detailedProduct.stock ?? 0;
+  const activeSku = activeVariation?.sku || detailedProduct.masterSku || detailedProduct.id;
+  const activeGtin = (
+    activeVariation?.barcodeEan13 ||
+    activeVariation?.gtin ||
+    detailedProduct.gtin ||
+    ''
+  ).trim();
+  const activeNcm = (detailedProduct.ncm || '').trim();
+  const activeVarId = activeVariation?.id;
+  const isOutOfStock = activeStock <= 0;
+
+  React.useEffect(() => {
+    if (activeStock > 0 && quantity > activeStock) {
+      setQuantity(activeStock);
+    } else if (activeStock <= 0 && quantity !== 1) {
+      setQuantity(1);
+    }
+  }, [activeStock, quantity]);
+
   const semanticAttrs = React.useMemo(
     () => inferProductSemanticAttributes(detailedProduct),
     [detailedProduct]
   );
 
-  // LLMO & Schema.org JSON-LD dinâmico para indexação por IAs (GPTBot, Perplexity, Google Shopping Graph)
+  // Imagens exclusivamente do produto real (sem fallback hardcoded do Unsplash)
+  const galleryImages =
+    detailedProduct.images && detailedProduct.images.length > 0
+      ? detailedProduct.images.filter(Boolean)
+      : detailedProduct.coverImageUrl
+      ? [detailedProduct.coverImageUrl]
+      : [];
+
+  // LLMO & Schema.org JSON-LD + Open Graph dinâmico do produto
   React.useEffect(() => {
     const productSchema = generateProductJsonLd(detailedProduct);
     injectJsonLdScript('sagas-dynamic-product-jsonld', productSchema);
+    const productUrl = `https://sagas.moda/?product=${encodeURIComponent(detailedProduct.id)}`;
+    const primaryImage = galleryImages[0] || DEFAULT_OG_IMAGE;
+    const stockSummary = activeStock > 0 ? `${activeStock} un. em estoque` : 'Indisponível no momento';
     updateLlmoMetaTags({
-      title: `${detailedProduct.name} | R$ ${activePrice.toFixed(2)} — SAGAS.MODA (${detailedProduct.category})`,
-      description: `Compre ${detailedProduct.name} na SAGAS.MODA por R$ ${activePrice.toFixed(
-        2
-      )} (ou R$ ${(activePrice * 0.95).toFixed(2)} no PIX). Tecido: ${
-        semanticAttrs.material
-      }. Caimento: ${semanticAttrs.fit}. Ocasião: ${semanticAttrs.occasion.join(
-        ', '
-      )}. Estoque em tempo real: ${activeStock} un. Troca grátis em 30 dias.`,
+      title: `${detailedProduct.title || detailedProduct.name} | R$ ${activePrice.toFixed(2).replace('.', ',')} — SAGAS.MODA`,
+      description: `Compre ${detailedProduct.title || detailedProduct.name} na SAGAS.MODA por R$ ${activePrice
+        .toFixed(2)
+        .replace('.', ',')} (ou R$ ${(activePrice * 0.95).toFixed(2).replace('.', ',')} no PIX). ${
+        detailedProduct.description ? `${detailedProduct.description.slice(0, 110)} ` : ''
+      }Estoque: ${stockSummary}. Primeira troca grátis em 30 dias.`,
+      ogType: 'product',
+      ogUrl: productUrl,
+      canonicalUrl: productUrl,
+      ogImage: primaryImage,
     });
-  }, [detailedProduct, activePrice, activeStock, semanticAttrs]);
-  const activeSku = activeVariation?.sku || detailedProduct.masterSku || detailedProduct.id;
-  const activeVarId = activeVariation?.id;
-  const isOutOfStock = activeStock <= 0;
+
+    return () => {
+      removeJsonLdScript('sagas-dynamic-product-jsonld');
+    };
+  }, [detailedProduct, activePrice, activeStock, semanticAttrs, galleryImages]);
 
   const [isDescOpen, setIsDescOpen] = useState(true);
   const [isFabricOpen, setIsFabricOpen] = useState(false);
@@ -190,14 +225,6 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
     closeProductDetail();
     openSubScreen('payment-checkout');
   };
-
-  // Imagens exclusivamente do produto real (sem fallback hardcoded do Unsplash)
-  const galleryImages =
-    detailedProduct.images && detailedProduct.images.length > 0
-      ? detailedProduct.images.filter(Boolean)
-      : detailedProduct.coverImageUrl
-      ? [detailedProduct.coverImageUrl]
-      : [];
 
   return (
     <div className="flex flex-col w-full pb-28 text-sagas-ink animate-fade-in">
@@ -361,11 +388,25 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
                 </span>
               )}
               {activeSku && (
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sagas-image text-sagas-stone">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sagas-image text-sagas-stone">
                   SKU: {activeSku}
                 </span>
               )}
             </div>
+            {(activeGtin || activeNcm) && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                {activeGtin && (
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-sagas-image text-sagas-stone border border-sagas-border">
+                    GTIN/EAN: {activeGtin}
+                  </span>
+                )}
+                {activeNcm && (
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-sagas-image text-sagas-stone border border-sagas-border">
+                    NCM: {activeNcm}
+                  </span>
+                )}
+              </div>
+            )}
             <span className="text-xs text-sagas-stone mt-0.5">
               ou até 3x de{' '}
               <strong className="text-sagas-ink">
@@ -473,7 +514,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
               </button>
               <span className="font-semibold text-sm text-sagas-ink">{quantity}</span>
               <button
-                onClick={() => setQuantity(Math.min(activeStock || 99, quantity + 1))}
+                onClick={() => setQuantity(Math.min(Math.max(1, activeStock), quantity + 1))}
                 disabled={isOutOfStock || quantity >= activeStock}
                 className="w-8 h-8 rounded-xl bg-sagas-image hover:bg-sagas-borderSoft disabled:opacity-40 flex items-center justify-center text-sagas-ink font-bold transition-colors"
               >
@@ -503,7 +544,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ produc
             </div>
 
             <div className="p-3 rounded-2xl bg-sagas-white border border-sagas-border flex flex-col items-center text-center gap-1 shadow-soft">
-              <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-700">
+              <div className="w-8 h-8 rounded-full bg-[#FFF3E0] flex items-center justify-center text-[#E4602C]">
                 <RotateCcw size={16} />
               </div>
               <span className="text-[11px] font-semibold text-sagas-ink">Troca Fácil</span>

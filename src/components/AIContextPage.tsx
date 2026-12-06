@@ -90,9 +90,13 @@ export const AIContextPage: React.FC<AIContextPageProps> = ({ slug, onExitToStor
   const profile = CONTEXT_PROFILES[normalizedSlug];
 
   useEffect(() => {
+    const contextUrl = `https://sagas.moda/ai-context/${normalizedSlug}`;
     updateLlmoMetaTags({
       title: profile.title,
       description: profile.summary,
+      ogType: 'article',
+      ogUrl: contextUrl,
+      canonicalUrl: contextUrl,
     });
 
     injectJsonLdScript(`sagas-ai-context-${normalizedSlug}`, {

@@ -9,54 +9,6 @@ import {
 } from 'lucide-react';
 import { createWhatsAppUrl } from '../lib/whatsapp';
 
-const PHOTO_PRESETS = [
-  {
-    name: 'Vestido Infantil Floral',
-    category: 'infantil',
-    subCategory: 'Vestidos',
-    url: 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    name: 'Conjunto Shorts Safari Menino',
-    category: 'infantil',
-    subCategory: 'Conjuntos',
-    url: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    name: 'Vestido Midi Linho Feminino',
-    category: 'feminino',
-    subCategory: 'Vestidos',
-    url: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    name: 'Macaquinho Viscose Terracota',
-    category: 'feminino',
-    subCategory: 'Macaquinhos',
-    url: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    name: 'Conjunto Moletom Infantil Confort',
-    category: 'infantil',
-    subCategory: 'Conjuntos',
-    url: 'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=900&q=80'
-  },
-  {
-    name: 'Blusa Canelada Algodão Pima',
-    category: 'feminino',
-    subCategory: 'Blusas',
-    url: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=900&q=80'
-  }
-];
-
-const COLOR_PRESETS: ProductColor[] = [
-  { name: 'Rosê Algodão', hex: '#E7B1A5' },
-  { name: 'Off-White', hex: '#F8F6F0' },
-  { name: 'Menta Suave', hex: '#A8D5BA' },
-  { name: 'Terracota', hex: '#C86D51' },
-  { name: 'Azul Céu', hex: '#9BC4E2' },
-  { name: 'Amarelo Manteiga', hex: '#F7DE9B' }
-];
-
 export const AdminCatalogScreen: React.FC = () => {
   const { 
     products, 
@@ -288,11 +240,17 @@ export const AdminCatalogScreen: React.FC = () => {
                     className="bg-white rounded-2xl p-3 border border-[#F0ECE6] shadow-xs flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={prod.images[0]}
-                        alt={prod.name}
-                        className="w-14 h-16 rounded-xl object-cover bg-gray-100 shrink-0"
-                      />
+                      {prod.coverImageUrl || prod.images?.[0] ? (
+                        <img
+                          src={prod.coverImageUrl || prod.images[0]}
+                          alt={prod.name}
+                          className="w-14 h-16 rounded-xl object-cover bg-[#F4F1EC] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-16 rounded-xl bg-[#F4F1EC] shrink-0 flex items-center justify-center text-sagas-stone">
+                          <ShoppingBag size={18} />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-bold text-[#171B2B] truncate">{prod.name}</span>

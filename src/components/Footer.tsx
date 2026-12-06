@@ -22,7 +22,7 @@ export const Footer: React.FC = () => {
             </div>
             <div>
               <h4 className="font-bold text-white">Frete Grátis</h4>
-              <p className="text-white/65 text-[11px] mt-0.5">Nas compras acima de R$ 149</p>
+              <p className="text-white/65 text-[11px] mt-0.5">Nas compras acima de R$ 199</p>
             </div>
           </div>
 
@@ -161,7 +161,7 @@ export const Footer: React.FC = () => {
               </span>
             </div>
             <p className="text-[10px] text-white/50">
-              Ambiente criptografado com confirmação em tempo real.
+              Ambiente criptografado com pagamento seguro. PIX com confirmação em até 30 min após comprovante via WhatsApp.
             </p>
           </div>
         </div>

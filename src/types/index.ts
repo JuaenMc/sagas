@@ -37,6 +37,8 @@ export interface Product {
   stock?: number;
   variations?: import('./erp').ProductVariation[];
   weightGrams?: number;
+  ncm?: string;
+  gtin?: string;
 }
 
 export interface CartItem {

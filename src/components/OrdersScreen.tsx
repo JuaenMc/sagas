@@ -350,21 +350,57 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
         )}
 
         {/* Orders List */}
-        {filteredOrders.length === 0 ? (
-          <div className="p-8 bg-sagas-white rounded-xl border border-sagas-border text-center flex flex-col items-center gap-3">
+        {loading ? (
+          <div className="flex flex-col gap-3.5">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="p-4 rounded-2xl bg-sagas-white border border-sagas-border shadow-soft animate-pulse space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-4 w-36 rounded-full bg-sagas-image" />
+                  <div className="h-4 w-20 rounded-full bg-sagas-image" />
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-14 rounded-lg bg-sagas-image" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-2/3 rounded-full bg-sagas-image" />
+                    <div className="h-3 w-1/3 rounded-full bg-sagas-image" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="p-8 bg-sagas-white rounded-2xl border border-sagas-border shadow-soft text-center flex flex-col items-center gap-3">
             <div className="w-14 h-14 rounded-full bg-sagas-image flex items-center justify-center text-sagas-stone">
               <ShoppingBag size={26} />
             </div>
-            <h3 className="font-bold text-lg text-sagas-ink">Nenhum pedido encontrado</h3>
+            <h3 className="font-bold text-lg text-sagas-ink">
+              {orders.length === 0 ? 'Você ainda não tem pedidos' : 'Nenhum pedido encontrado'}
+            </h3>
             <p className="text-xs text-sagas-stone max-w-xs">
-              {isGuest && !getStoredGuestId()
-                ? 'Entre na sua conta para acompanhar seus pedidos. Os pedidos de visitantes ficam salvos neste dispositivo.'
-                : 'Você ainda não possui pedidos nesta categoria ou com este termo de busca.'}
+              {orders.length > 0
+                ? 'Nenhum pedido corresponde ao filtro ou termo de busca selecionado.'
+                : isGuest && !getStoredGuestId()
+                  ? 'Entre na sua conta para acompanhar seus pedidos. Os pedidos de visitantes ficam salvos neste dispositivo.'
+                  : 'Assim que você concluir uma compra, o histórico, rastreio e Nota Fiscal aparecerão aqui.'}
             </p>
-            {isGuest && (
+            {orders.length > 0 && (
+              <button
+                onClick={() => {
+                  setActiveTab('todos');
+                  setSearchQuery('');
+                }}
+                className="mt-1 px-5 py-2.5 rounded-full border border-sagas-border text-sagas-ink text-xs font-semibold hover:border-sagas-terracotta"
+              >
+                Limpar filtros
+              </button>
+            )}
+            {orders.length === 0 && isGuest && (
               <button
                 onClick={() => openSubScreen('login')}
-                className="mt-1 px-5 py-2.5 rounded-lg border border-sagas-terracotta text-sagas-terracotta text-xs font-semibold hover:bg-sagas-terracottaSoft"
+                className="mt-1 px-5 py-2.5 rounded-full border border-sagas-terracotta text-sagas-terracotta text-xs font-semibold hover:bg-sagas-terracottaSoft"
               >
                 Entrar na conta
               </button>
@@ -374,7 +410,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onBack }) => {
                 closeSubScreen();
                 setCurrentTab('categorias');
               }}
-              className="mt-2 px-5 py-2.5 rounded-lg bg-sagas-terracotta text-sagas-white text-xs font-semibold shadow-soft hover:bg-sagas-terracottaHover"
+              className="mt-1 px-5 py-2.5 rounded-full bg-sagas-terracotta text-sagas-white text-xs font-semibold shadow-soft hover:bg-sagas-terracottaHover"
             >
               Explorar Produtos
             </button>

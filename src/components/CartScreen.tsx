@@ -144,7 +144,7 @@ export const CartScreen: React.FC = () => {
           </p>
           <button
             onClick={() => setCurrentTab('categorias')}
-            className="px-6 py-3 bg-sagas-terracotta text-white text-xs font-semibold hover:bg-sagas-terracottaHover transition"
+            className="px-6 py-3 rounded-full bg-sagas-terracotta text-white text-xs font-semibold hover:bg-sagas-terracottaHover shadow-soft transition"
           >
             Explorar produtos
           </button>
@@ -152,10 +152,10 @@ export const CartScreen: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           <div className="lg:col-span-8 flex flex-col gap-4">
-            <div className="p-4 border border-sagas-border bg-sagas-sageSoft/60 flex flex-col gap-2.5">
+            <div className="p-4 rounded-2xl border border-sagas-border bg-sagas-sageSoft/60 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 bg-sagas-white flex items-center justify-center text-sagas-terracotta shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-sagas-white flex items-center justify-center text-sagas-terracotta shrink-0">
                     <Gift size={16} />
                   </div>
                   <p className="text-xs font-semibold text-sagas-sage">
@@ -171,12 +171,12 @@ export const CartScreen: React.FC = () => {
                 </div>
                 <button
                   onClick={() => openSubScreen('combo-suggestions')}
-                  className="px-3 py-1.5 bg-sagas-white text-sagas-terracotta text-xs font-semibold border border-sagas-border shrink-0"
+                  className="px-3.5 py-1.5 rounded-full bg-sagas-white text-sagas-terracotta text-xs font-semibold border border-sagas-border shrink-0 hover:border-sagas-terracotta transition"
                 >
                   Adicionar
                 </button>
               </div>
-              <div className="w-full h-1.5 bg-sagas-white overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-sagas-white overflow-hidden">
                 <div
                   className="h-full bg-sagas-terracotta transition-all duration-500"
                   style={{
@@ -208,22 +208,26 @@ export const CartScreen: React.FC = () => {
               {cart.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 bg-sagas-white border border-sagas-border flex items-center gap-3 relative"
+                  className="p-3.5 rounded-2xl shadow-soft bg-sagas-white border border-sagas-border flex items-center gap-3 relative"
                 >
                   <div
                     onClick={() => {
                       const prod = (products || []).find((p) => p.id === item.productId);
                       if (prod) openProductDetail(prod);
                     }}
-                    className="relative w-20 h-24 overflow-hidden bg-sagas-image shrink-0 cursor-pointer"
+                    className="relative w-20 h-24 rounded-xl overflow-hidden bg-sagas-image shrink-0 cursor-pointer flex items-center justify-center"
                   >
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ShoppingBag size={22} className="text-sagas-stone/40" />
+                    )}
                     {item.comboTag && (
-                      <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-sagas-terracotta text-white text-[9px] font-semibold">
+                      <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full bg-sagas-terracotta text-white text-[9px] font-semibold">
                         {item.comboTag}
                       </span>
                     )}
@@ -283,7 +287,7 @@ export const CartScreen: React.FC = () => {
           </div>
 
           <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-24">
-            <div className="p-4 bg-sagas-white border border-sagas-border">
+            <div className="p-4 rounded-2xl shadow-soft bg-sagas-white border border-sagas-border">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Tag size={15} className="text-sagas-terracotta" />
@@ -334,7 +338,7 @@ export const CartScreen: React.FC = () => {
               )}
             </div>
 
-            <div className="p-4 bg-sagas-white border border-sagas-border space-y-3">
+            <div className="p-4 rounded-2xl shadow-soft bg-sagas-white border border-sagas-border space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Truck size={15} className="text-sagas-sage" />
@@ -408,7 +412,7 @@ export const CartScreen: React.FC = () => {
               <p className="text-[10px] text-sagas-stone">Frete grátis em compras acima de R$ 199</p>
             </div>
 
-            <div className="p-4 bg-sagas-white border border-sagas-border space-y-2.5">
+            <div className="p-4 rounded-2xl shadow-soft bg-sagas-white border border-sagas-border space-y-2.5">
               <div className="flex items-center gap-1.5 pb-2 border-b border-sagas-borderSoft">
                 <FileText size={15} className="text-sagas-terracotta" />
                 <h3 className="text-xs font-semibold text-sagas-ink">Resumo</h3>
@@ -452,7 +456,7 @@ export const CartScreen: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => setSelectedPayment('pix')}
-                className={`p-3 flex flex-col items-center text-center gap-1 border transition ${
+                className={`p-3 rounded-2xl flex flex-col items-center text-center gap-1 border transition ${
                   selectedPayment === 'pix'
                     ? 'border-sagas-terracotta bg-sagas-terracottaSoft'
                     : 'border-sagas-border bg-sagas-white'
@@ -464,7 +468,7 @@ export const CartScreen: React.FC = () => {
               </button>
               <button
                 onClick={() => setSelectedPayment('credit_card')}
-                className={`p-3 flex flex-col items-center text-center gap-1 border transition ${
+                className={`p-3 rounded-2xl flex flex-col items-center text-center gap-1 border transition ${
                   selectedPayment === 'credit_card'
                     ? 'border-sagas-terracotta bg-sagas-terracottaSoft'
                     : 'border-sagas-border bg-sagas-white'
@@ -476,7 +480,7 @@ export const CartScreen: React.FC = () => {
               </button>
               <button
                 onClick={() => setSelectedPayment('boleto')}
-                className={`p-3 flex flex-col items-center text-center gap-1 border transition ${
+                className={`p-3 rounded-2xl flex flex-col items-center text-center gap-1 border transition ${
                   selectedPayment === 'boleto'
                     ? 'border-sagas-terracotta bg-sagas-terracottaSoft'
                     : 'border-sagas-border bg-sagas-white'
@@ -495,7 +499,7 @@ export const CartScreen: React.FC = () => {
 
             <button
               onClick={() => openSubScreen('payment-checkout')}
-              className="hidden lg:flex w-full py-3.5 px-6 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-sm items-center justify-center gap-2 transition"
+              className="hidden lg:flex w-full py-3.5 px-6 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-sm items-center justify-center gap-2 shadow-soft transition"
             >
               <span>Avançar para pagamento</span>
               <ArrowRight size={16} />
@@ -517,7 +521,7 @@ export const CartScreen: React.FC = () => {
           </div>
           <button
             onClick={() => openSubScreen('payment-checkout')}
-            className="py-3 px-4 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs flex items-center gap-2 whitespace-nowrap"
+            className="py-3 px-5 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs flex items-center gap-2 whitespace-nowrap shadow-soft transition"
           >
             <span>Finalizar Compra</span>
             <Lock size={14} />

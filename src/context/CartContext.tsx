@@ -339,7 +339,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             productId: it.productId,
             name: it.name || it.title || it.product?.title || it.product?.name || 'Peça SAGAS',
             image: it.image || it.coverImageUrl || it.product?.coverImageUrl || '',
-            price: Number(it.price || it.product?.price || 49.9),
+            price: Number(it.price ?? it.product?.price ?? 0),
             quantity: it.quantity,
             selectedColor: it.color || it.variation?.color || 'Padrão',
             selectedSize: it.size || it.variation?.size || 'M',
@@ -788,10 +788,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     variationSku?: string,
     variationId?: string
   ) => {
-    // Resolver SKU, ID e preço da variação selecionada
+    // Resolver SKU, ID, preço e estoque da variação selecionada
     let targetSku = variationSku;
     let targetVarId = variationId;
     let targetPrice = product.price;
+    let availableStock = typeof product.stock === 'number' ? product.stock : (product.inStock ? 1 : 0);
     if (product.variations && product.variations.length > 0) {
       const matched = product.variations.find(
         v => (targetSku && v.sku === targetSku) ||
@@ -804,7 +805,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (typeof matched.price === 'number' && !Number.isNaN(matched.price)) {
           targetPrice = matched.price;
         }
+        if (typeof matched.stock === 'number' && !Number.isNaN(matched.stock)) {
+          availableStock = matched.stock;
+        }
       }
+    }
+
+    if (availableStock <= 0) {
+      showToast('Esta variação está esgotada no momento.');
+      return;
     }
 
     const existingIndex = cart.findIndex(

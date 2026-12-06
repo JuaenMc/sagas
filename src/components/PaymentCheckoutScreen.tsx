@@ -57,8 +57,10 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
   const [completedOrderData, setCompletedOrderData] = useState<Order | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [dynamicPixCode, setDynamicPixCode] = useState('');
+  const [dynamicPixQrBase64, setDynamicPixQrBase64] = useState('');
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const lastOrderSignatureRef = useRef<string | null>(null);
+  const stableTxIdRef = useRef<string>(`SGS${Date.now().toString().slice(-6)}`);
 
   const [installments, setInstallments] = useState('3');
 
@@ -82,26 +84,66 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       : `R$ ${shipping.toFixed(2).replace('.', ',')}`
     : 'A calcular';
 
+  const envPixKey = (() => {
+    try {
+      // @ts-ignore
+      return String(import.meta?.env?.VITE_PIX_KEY || '').trim();
+    } catch {
+      return '';
+    }
+  })();
+  const resolvedPixKey = (storeSettings.pixKey || envPixKey || '').trim();
+  const isStaticPix = !dynamicPixCode;
+
   const pixBrCode = useMemo(() => {
     if (dynamicPixCode) return dynamicPixCode;
-    if (!storeSettings.pixKey?.trim()) return '';
+    if (!resolvedPixKey) return '';
     try {
+      const txIdSource = currentOrderNumber
+        ? currentOrderNumber.replace(/[^a-zA-Z0-9]/g, '').slice(0, 25)
+        : stableTxIdRef.current;
       return generatePixBrCode({
-        pixKey: storeSettings.pixKey.trim(),
+        pixKey: resolvedPixKey,
         merchantName: storeSettings.merchantName || 'SAGAS MODA',
         merchantCity: storeSettings.merchantCity || 'SAO PAULO',
-        amount: pixTotal,
-        txId: `SGS${Date.now().toString().slice(-6)}`,
+        amount: completedOrderData?.total ?? pixTotal,
+        txId: txIdSource || '***',
       });
     } catch {
       return '';
     }
-  }, [storeSettings, pixTotal, dynamicPixCode]);
+  }, [resolvedPixKey, storeSettings.merchantName, storeSettings.merchantCity, pixTotal, dynamicPixCode, currentOrderNumber, completedOrderData?.total]);
 
-  const handleCopyPix = () => {
-    navigator.clipboard.writeText(pixBrCode);
+  const pixQrImageSrc = useMemo(() => {
+    if (dynamicPixQrBase64) {
+      return dynamicPixQrBase64.startsWith('data:')
+        ? dynamicPixQrBase64
+        : `data:image/png;base64,${dynamicPixQrBase64}`;
+    }
+    if (!pixBrCode) return '';
+    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(pixBrCode)}`;
+  }, [dynamicPixQrBase64, pixBrCode]);
+
+  const copyTextSafe = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+  };
+
+  const handleCopyPix = async () => {
+    if (!pixBrCode) return;
+    await copyTextSafe(pixBrCode);
     setCopiedPix(true);
-    showToast('Código Pix Copia e Cola copiado! Abra o app do seu banco.');
+    showToast('Código Pix Copia e Cola copiado! Após pagar, envie o comprovante via WhatsApp.');
     setTimeout(() => setCopiedPix(false), 3500);
   };
 
@@ -111,12 +153,12 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       const result = await apiClient.getOrderById(currentOrderId);
       if (result?.data?.status === 'PAID' || result?.status === 'PAID') {
         setCompletedOrderData((previous) => previous ? { ...previous, status: 'aprovado', statusLabel: 'Pagamento Aprovado' } : previous);
-        showToast('Pagamento aprovado pelo servidor.');
+        showToast('Pagamento confirmado pelo servidor.');
       } else {
-        showToast('Pagamento ainda aguardando confirmação.');
+        showToast('Aguardando pagamento. Confirmação em até 30 min após comprovante via WhatsApp.');
       }
     } catch {
-      showToast('Não foi possível verificar o pagamento agora.');
+      showToast('Não foi possível verificar o status agora.');
     }
   };
 
@@ -201,6 +243,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
         }
       }
 
+      let receivedDynamicPix = false;
       if (selectedPayment === 'pix') {
         try {
           const pixRes = await apiClient.createMercadoPagoPix({
@@ -208,11 +251,15 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
           });
           if (pixRes && pixRes.qrCode) {
             setDynamicPixCode(pixRes.qrCode);
+            if (pixRes.qrCodeBase64) {
+              setDynamicPixQrBase64(pixRes.qrCodeBase64);
+            }
+            receivedDynamicPix = true;
             console.info('[PaymentCheckout] Pix dinâmico gerado:', pixRes.id);
           }
         } catch (pixErr: any) {
-          console.warn('[PaymentCheckout] Falha ao gerar Pix dinâmico:', pixErr);
-          if (!storeSettings.pixKey?.trim()) {
+          console.warn('[PaymentCheckout] Falha ao gerar Pix dinâmico, usando PIX estático:', pixErr);
+          if (!resolvedPixKey) {
             const msg =
               pixErr?.message ||
               'Não foi possível gerar o QR Code Pix no servidor. Tente novamente.';
@@ -240,7 +287,9 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
         paymentMethod: selectedPayment,
         paymentMethodLabel:
           selectedPayment === 'pix'
-            ? 'Pix Instantâneo'
+            ? receivedDynamicPix
+              ? 'PIX'
+              : 'PIX (Comprovante via WhatsApp)'
             : selectedPayment === 'credit_card'
               ? 'Cartão de Crédito'
               : 'Boleto',
@@ -264,7 +313,11 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       setCompletedOrderData(orderData);
       setIsOrderFinished(true);
       clearCart();
-      showToast(`Pedido ${finalOrderNumber} registrado! Aguardando pagamento.`);
+      showToast(
+        selectedPayment === 'pix'
+          ? `Pedido ${finalOrderNumber} registrado! Envie o comprovante via WhatsApp para confirmação.`
+          : `Pedido ${finalOrderNumber} registrado! Aguardando pagamento.`
+      );
     } catch (err: any) {
       console.error('Erro no fluxo de pagamento:', err);
       const msg = err.message || 'Erro ao processar pagamento';
@@ -300,48 +353,58 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       </div>
 
       {isOrderFinished ? (
-        <div className="flex-1 flex flex-col items-center justify-center py-12 text-center space-y-4 max-w-md mx-auto">
+        <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-4 max-w-md mx-auto">
           <CheckCircle2 size={44} className="text-sagas-sage" />
           <h2 className="font-extrabold text-3xl text-sagas-ink">
             {completedOrderData?.statusLabel || 'Aguardando Pagamento'}
           </h2>
-          <p className="text-sm text-sagas-stone max-w-xs">
-            Seu pedido {completedOrderData?.orderNumber ? `(${completedOrderData.orderNumber})` : ''} foi registrado. Acompanhe a entrega em Meus Pedidos ou envie o comprovante no
-            WhatsApp da loja.
+          <p className="text-sm text-sagas-stone max-w-sm">
+            Seu pedido {completedOrderData?.orderNumber ? `(${completedOrderData.orderNumber})` : ''} foi registrado.{' '}
+            {selectedPayment === 'pix'
+              ? 'Confirmação em até 30 min após comprovante via WhatsApp.'
+              : 'Acompanhe o status em Meus Pedidos ou fale conosco pelo WhatsApp.'}
           </p>
           {selectedPayment === 'pix' && pixBrCode && (
-            <div className="w-full p-4 bg-sagas-white border border-sagas-border rounded-xl space-y-2.5 text-left">
+            <div className="w-full p-4 bg-sagas-white border border-sagas-border rounded-2xl shadow-soft space-y-3 text-left">
               <div className="flex items-center justify-between text-xs font-bold text-sagas-ink">
                 <span className="flex items-center gap-1.5">
                   <Zap size={14} className="text-sagas-terracotta" />
-                  Pix Copia e Cola
+                  QR Code & Pix Copia e Cola
                 </span>
                 <span className="font-mono text-[11px] text-sagas-stone">Expira em {formattedCountdown}</span>
               </div>
-              <div className="p-2.5 bg-sagas-linen border border-sagas-border rounded-lg font-mono text-[11px] text-sagas-ink break-all max-h-24 overflow-y-auto select-all">
+              {pixQrImageSrc && (
+                <div className="p-3 bg-sagas-linen border border-sagas-border rounded-2xl flex flex-col items-center">
+                  <img
+                    src={pixQrImageSrc}
+                    alt="QR Code Pix SAGAS"
+                    className="w-40 h-40 object-contain rounded-lg bg-white p-1"
+                  />
+                  <p className="text-[11px] text-sagas-stone mt-2 text-center">
+                    Escaneie com o app do seu banco ou copie o código abaixo
+                  </p>
+                </div>
+              )}
+              <div className="p-2.5 bg-sagas-linen border border-sagas-border rounded-xl font-mono text-[11px] text-sagas-ink break-all max-h-24 overflow-y-auto select-all">
                 {pixBrCode}
               </div>
               <button
                 type="button"
                 onClick={handleCopyPix}
-                className="w-full py-2.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs rounded-full flex items-center justify-center gap-1.5 transition"
               >
                 {copiedPix ? <Check size={14} /> : <Copy size={14} />}
                 <span>{copiedPix ? 'Código Pix Copiado!' : 'Copiar Código Pix Copia e Cola'}</span>
               </button>
+              <p className="text-[11px] text-sagas-sage font-semibold text-center bg-sagas-sageSoft rounded-xl px-3 py-2">
+                Confirmação em até 30 min após comprovante via WhatsApp
+              </p>
             </div>
           )}
-          <div className="w-full p-3 bg-sagas-sageSoft border border-sagas-sage/20 text-xs text-sagas-sage font-semibold">
-            Previsão de entrega: em até 2 dias úteis
+          <div className="w-full p-3 rounded-2xl bg-sagas-sageSoft border border-sagas-sage/20 text-xs text-sagas-sage font-semibold">
+            Previsão de entrega: em até 2 dias úteis após confirmação do pagamento
           </div>
           <div className="w-full pt-2 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={handleVerifyPayment}
-              className="w-full py-3.5 bg-sagas-ink text-white font-semibold text-xs"
-            >
-              Já paguei — Verificar Status
-            </button>
             <a
               href={createWhatsAppUrl(
                 whatsapp,
@@ -351,21 +414,28 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
                       selectedAddress,
                       storeSettings.storeName
                     )
-                  : `Olá! Acabei de realizar o pedido na ${storeSettings.storeName}. Aguardo confirmação!`
+                  : `Olá! Acabei de realizar o pedido na ${storeSettings.storeName} e estou enviando o comprovante PIX.`
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-3.5 bg-[#25D366] hover:bg-[#20BD5A] text-white font-semibold text-xs flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition"
             >
               <MessageCircle size={16} />
-              Enviar no WhatsApp ({'(67) 9118-8356'})
+              Enviar comprovante via WhatsApp ((67) 9118-8356)
             </a>
+            <button
+              type="button"
+              onClick={handleVerifyPayment}
+              className="w-full py-3.5 rounded-full bg-sagas-ink hover:bg-sagas-ink/90 text-white font-semibold text-xs transition"
+            >
+              Verificar Status do Pedido
+            </button>
             <button
               onClick={() => {
                 closeSubScreen();
                 openSubScreen('orders');
               }}
-              className="w-full py-3 bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs"
+              className="w-full py-3 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white font-semibold text-xs transition"
             >
               Acompanhar em Meus Pedidos
             </button>
@@ -374,7 +444,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
                 closeSubScreen();
                 setCurrentTab('home');
               }}
-              className="w-full py-3 border border-sagas-border text-sagas-ink font-semibold text-xs"
+              className="w-full py-3 rounded-full border border-sagas-border bg-sagas-white text-sagas-ink font-semibold text-xs hover:bg-sagas-linen transition"
             >
               Continuar comprando
             </button>
@@ -383,7 +453,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           <div className="lg:col-span-7 flex flex-col gap-4">
-            <div className="bg-sagas-white border border-sagas-border p-4 space-y-3">
+            <div className="bg-sagas-white rounded-2xl shadow-soft border border-sagas-border p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MapPin size={16} className="text-sagas-terracotta" />
@@ -436,7 +506,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
 
               <div
                 onClick={() => setSelectedPayment('pix')}
-                className={`bg-sagas-white p-4 cursor-pointer border transition ${
+                className={`bg-sagas-white rounded-2xl shadow-soft p-4 cursor-pointer border transition ${
                   selectedPayment === 'pix'
                     ? 'border-sagas-terracotta ring-1 ring-sagas-terracotta/20'
                     : 'border-sagas-border hover:border-sagas-ink/20'
@@ -458,42 +528,52 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm">PIX</span>
-                        <span className="px-2 py-0.5 bg-sagas-sageSoft text-sagas-sage text-[10px] font-semibold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-sagas-sageSoft text-sagas-sage text-[10px] font-semibold">
                           5% OFF
                         </span>
                       </div>
-                      <span className="text-xs text-sagas-sage font-medium">Aprovação imediata</span>
+                      <span className="text-xs text-sagas-sage font-medium">
+                        {isStaticPix
+                          ? 'Confirmação em até 30 min após comprovante via WhatsApp'
+                          : 'QR Code Pix dinâmico'}
+                      </span>
                     </div>
                   </div>
                   <Zap size={18} className="text-sagas-sage" />
                 </div>
 
                 {selectedPayment === 'pix' && (
-                  <div className="mt-4 pt-4 border-t border-sagas-borderSoft flex flex-col items-center space-y-3">
-                    <div className="w-full p-3 bg-sagas-sageSoft border border-sagas-sage/20 text-xs">
+                  <div
+                    className="mt-4 pt-4 border-t border-sagas-borderSoft flex flex-col items-center space-y-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="w-full p-3 rounded-xl bg-sagas-sageSoft border border-sagas-sage/20 text-xs">
                       <span className="font-semibold text-sagas-sage block">
                         Economia de R$ {pixSavings.toFixed(2).replace('.', ',')}
                       </span>
-                      <span className="text-sagas-stone">
+                      <span className="text-sagas-stone block">
                         Valor final: R$ {pixTotal.toFixed(2).replace('.', ',')}
+                      </span>
+                      <span className="text-[11px] text-sagas-sage font-semibold block mt-1">
+                        Confirmação em até 30 min após comprovante via WhatsApp
                       </span>
                     </div>
 
-                    <div className="p-3 bg-sagas-white border border-sagas-border">
-                      {pixBrCode ? (
+                    <div className="p-3 rounded-2xl bg-sagas-white border border-sagas-border">
+                      {pixBrCode && pixQrImageSrc ? (
                         <>
                           <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(pixBrCode)}`}
+                            src={pixQrImageSrc}
                             alt="QR Code Pix SAGAS"
-                            className="w-36 h-36 object-contain mx-auto"
+                            className="w-40 h-40 object-contain mx-auto"
                           />
                           <p className="text-[11px] text-sagas-stone mt-2 text-center">
                             Aponte a câmera no app do seu banco
                           </p>
                         </>
                       ) : (
-                        <p className="py-12 text-xs text-sagas-stone text-center">
-                          Confirme o pedido para gerar o QR Code Pix
+                        <p className="py-10 px-4 text-xs text-sagas-stone text-center">
+                          Confirme o pedido para gerar o QR Code Pix e o código Copia e Cola
                         </p>
                       )}
                     </div>
@@ -503,22 +583,22 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
                       <strong className="text-sagas-ink font-mono">{formattedCountdown}</strong>
                     </div>
 
-                    {storeSettings.pixKey?.trim() && (
-                      <div className="w-full p-2.5 border border-sagas-border bg-sagas-linen text-xs space-y-1">
+                    {resolvedPixKey && (
+                      <div className="w-full p-3 rounded-xl border border-sagas-border bg-sagas-linen text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-[11px]">
                             Chave Pix ({storeSettings.pixKeyType.toUpperCase()})
                           </span>
                           <span className="text-[10px] text-sagas-stone">{storeSettings.bankName}</span>
                         </div>
-                        <div className="flex items-center justify-between bg-sagas-white px-2.5 py-1.5 border border-sagas-border">
+                        <div className="flex items-center justify-between bg-sagas-white px-2.5 py-1.5 rounded-lg border border-sagas-border">
                           <span className="font-mono font-semibold text-xs text-sagas-terracotta truncate mr-2">
-                            {storeSettings.pixKey}
+                            {resolvedPixKey}
                           </span>
                           <button
                             type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(storeSettings.pixKey);
+                            onClick={async () => {
+                              await copyTextSafe(resolvedPixKey);
                               showToast('Chave Pix copiada!');
                             }}
                             className="text-[11px] font-semibold text-sagas-stone hover:text-sagas-terracotta flex items-center gap-1 shrink-0"
@@ -533,28 +613,41 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
                     )}
 
                     {pixBrCode && (
-                      <div className="w-full space-y-1.5">
-                        <label className="text-xs font-semibold">Pix Copia e Cola</label>
-                        <div className="p-2.5 bg-sagas-linen text-[11px] font-mono text-sagas-stone break-all select-all border border-sagas-border">
+                      <div className="w-full space-y-2">
+                        <label className="text-xs font-semibold block">Pix Copia e Cola</label>
+                        <div className="p-2.5 rounded-xl bg-sagas-linen text-[11px] font-mono text-sagas-stone break-all select-all border border-sagas-border">
                           {pixBrCode}
                         </div>
                         <button
                           type="button"
                           onClick={handleCopyPix}
-                          className="w-full py-2.5 bg-sagas-ink hover:bg-black text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                          className="w-full py-2.5 rounded-full bg-sagas-ink hover:bg-black text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
                         >
                           {copiedPix ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                          <span>{copiedPix ? 'Código copiado' : 'Copiar código Pix'}</span>
+                          <span>{copiedPix ? 'Código copiado' : 'Copiar código Pix Copia e Cola'}</span>
                         </button>
                       </div>
                     )}
+
+                    <a
+                      href={createWhatsAppUrl(
+                        whatsapp,
+                        `Olá! Estou finalizando uma compra via PIX na ${storeSettings.storeName} (Total: R$ ${pixTotal.toFixed(2).replace('.', ',')}) e vou enviar o comprovante por aqui.`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <MessageCircle size={15} />
+                      <span>Enviar comprovante no WhatsApp</span>
+                    </a>
                   </div>
                 )}
               </div>
 
               <div
                 onClick={() => setSelectedPayment('credit_card')}
-                className={`bg-sagas-white p-4 cursor-pointer border transition ${
+                className={`bg-sagas-white rounded-2xl shadow-soft p-4 cursor-pointer border transition ${
                   selectedPayment === 'credit_card'
                     ? 'border-sagas-terracotta ring-1 ring-sagas-terracotta/20'
                     : 'border-sagas-border hover:border-sagas-ink/20'
@@ -625,7 +718,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
 
               <div
                 onClick={() => setSelectedPayment('boleto')}
-                className={`bg-sagas-white p-4 cursor-pointer border transition ${
+                className={`bg-sagas-white rounded-2xl shadow-soft p-4 cursor-pointer border transition ${
                   selectedPayment === 'boleto'
                     ? 'border-sagas-terracotta ring-1 ring-sagas-terracotta/20'
                     : 'border-sagas-border hover:border-sagas-ink/20'
@@ -658,7 +751,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
           </div>
 
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-            <div className="bg-sagas-white border border-sagas-border overflow-hidden">
+            <div className="bg-sagas-white rounded-2xl shadow-soft border border-sagas-border overflow-hidden">
               <button
                 type="button"
                 onClick={() => setIsSummaryOpen(!isSummaryOpen)}
@@ -728,7 +821,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
               )}
             </div>
 
-            <div className="p-3.5 bg-sagas-white border border-sagas-border flex items-center justify-around text-center text-[11px] text-sagas-stone">
+            <div className="p-3.5 bg-sagas-white rounded-2xl shadow-soft border border-sagas-border flex items-center justify-around text-center text-[11px] text-sagas-stone">
               <div>
                 <ShieldCheck size={18} className="text-sagas-sage mx-auto mb-1" />
                 <span className="font-semibold">Protegida</span>
@@ -746,7 +839,7 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
             </div>
 
             {checkoutError && (
-              <div className="p-3 bg-sagas-terracottaSoft border border-sagas-terracotta/40 text-xs text-sagas-terracotta font-medium">
+              <div className="p-3 rounded-2xl bg-sagas-terracottaSoft border border-sagas-terracotta/40 text-xs text-sagas-terracotta font-medium">
                 {checkoutError}
               </div>
             )}
@@ -755,14 +848,14 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
               type="button"
               onClick={handleFinishPayment}
               disabled={isProcessing}
-              className="hidden lg:flex w-full py-3.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover disabled:opacity-60 text-white font-semibold text-sm items-center justify-center gap-2"
+              className="hidden lg:flex w-full py-3.5 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover disabled:opacity-60 text-white font-semibold text-sm items-center justify-center gap-2 shadow-soft transition"
             >
               <Lock size={15} />
               <span>
                 {isProcessing
                   ? 'Processando...'
                   : selectedPayment === 'pix'
-                    ? 'Já paguei via Pix'
+                    ? 'Confirmar pedido via PIX'
                     : 'Concluir pagamento'}
               </span>
             </button>
@@ -797,14 +890,14 @@ export const PaymentCheckoutScreen: React.FC<PaymentCheckoutScreenProps> = ({ on
             type="button"
             onClick={handleFinishPayment}
             disabled={isProcessing}
-            className="w-full py-3.5 bg-sagas-terracotta hover:bg-sagas-terracottaHover disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-soft transition"
           >
             <Lock size={15} />
             <span>
               {isProcessing
                 ? 'Processando...'
                 : selectedPayment === 'pix'
-                  ? 'Já paguei via Pix'
+                  ? 'Confirmar pedido via PIX'
                   : 'Concluir pagamento'}
             </span>
           </button>

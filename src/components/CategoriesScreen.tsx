@@ -309,24 +309,30 @@ export const CategoriesScreen: React.FC = () => {
           ))}
         </div>
       ) : displayedProducts.length === 0 ? (
-        <div className="py-14 px-6 rounded-3xl border border-[#EDEAE4] bg-white shadow-xs flex flex-col items-center justify-center text-center max-w-xl mx-auto w-full">
+        <div className="py-14 px-6 rounded-2xl border border-[#EDEAE4] bg-white shadow-soft flex flex-col items-center justify-center text-center max-w-xl mx-auto w-full">
           <PackageOpen size={28} className="text-[#FF6B5B] mb-3" />
-          <h3 className="text-xl font-extrabold text-[#2D3142]">Nenhuma peça encontrada</h3>
+          <h3 className="text-xl font-extrabold text-[#2D3142]">
+            {allProducts.length === 0 ? 'Nenhum produto cadastrado ainda' : 'Nenhuma peça encontrada'}
+          </h3>
           <p className="text-sm text-[#6B7280] max-w-sm mt-1 leading-relaxed">
-            Ajuste os filtros ou limpe a busca para ver o catálogo completo.
+            {allProducts.length === 0
+              ? 'Assim que os produtos forem cadastrados no ERP, eles aparecerão automaticamente aqui.'
+              : 'Ajuste os filtros ou limpe a busca para ver o catálogo completo.'}
           </p>
           <div className="mt-4 flex items-center gap-2">
-            <button
-              onClick={() => {
-                setFilterFreeShipping(false);
-                setFilterMax50(false);
-                setDeptFilter('todos');
-                setSearchQuery('');
-              }}
-              className="px-4 py-2 rounded-full border border-[#EDEAE4] text-xs font-bold text-[#2D3142] hover:border-[#FF6B5B]"
-            >
-              Limpar filtros
-            </button>
+            {allProducts.length > 0 && (
+              <button
+                onClick={() => {
+                  setFilterFreeShipping(false);
+                  setFilterMax50(false);
+                  setDeptFilter('todos');
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 rounded-full border border-[#EDEAE4] text-xs font-bold text-[#2D3142] hover:border-[#FF6B5B]"
+              >
+                Limpar filtros
+              </button>
+            )}
             <button
               onClick={() => fetchProductsFromERP()}
               className="px-4 py-2 rounded-full bg-[#FF6B5B] hover:bg-[#E4602C] text-white text-xs font-bold flex items-center gap-1.5"
@@ -363,7 +369,7 @@ export const CategoriesScreen: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => setFilterMax50(true)}
-                    className={`px-3 py-1.5 border font-medium ${
+                    className={`px-3.5 py-1.5 rounded-full border font-medium ${
                       filterMax50
                         ? 'bg-sagas-ink text-white border-sagas-ink'
                         : 'bg-white text-sagas-ink border-sagas-border'
@@ -373,7 +379,7 @@ export const CategoriesScreen: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setFilterMax50(false)}
-                    className={`px-3 py-1.5 border font-medium ${
+                    className={`px-3.5 py-1.5 rounded-full border font-medium ${
                       !filterMax50
                         ? 'bg-sagas-ink text-white border-sagas-ink'
                         : 'bg-white text-sagas-ink border-sagas-border'
@@ -388,7 +394,7 @@ export const CategoriesScreen: React.FC = () => {
                 <label className="font-semibold text-sagas-ink block mb-2">Benefícios</label>
                 <button
                   onClick={() => setFilterFreeShipping(!filterFreeShipping)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 border font-medium ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border font-medium ${
                     filterFreeShipping
                       ? 'bg-sagas-sageSoft text-sagas-sage border-sagas-sage/30'
                       : 'bg-white text-sagas-ink border-sagas-border'
@@ -409,13 +415,13 @@ export const CategoriesScreen: React.FC = () => {
                   setSearchQuery('');
                   setIsFilterModalOpen(false);
                 }}
-                className="flex-1 py-2.5 border border-sagas-border text-xs font-semibold text-sagas-ink"
+                className="flex-1 py-2.5 rounded-full border border-sagas-border text-xs font-semibold text-sagas-ink"
               >
                 Limpar
               </button>
               <button
                 onClick={() => setIsFilterModalOpen(false)}
-                className="flex-1 py-2.5 bg-sagas-terracotta text-white text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white text-xs font-semibold"
               >
                 Aplicar
               </button>

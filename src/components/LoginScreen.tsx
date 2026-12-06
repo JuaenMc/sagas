@@ -67,9 +67,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#FAF7F2] text-[#2D3142] pb-24 animate-fade-in">
+    <div className="flex flex-col w-full min-h-screen bg-[#FAF9F6] text-[#2D3142] pb-24 animate-fade-in">
       {/* Cabeçalho da tela */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F2]/90 backdrop-blur-xl border-b border-[#F0EBE3]/80 px-4 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-xl border-b border-[#F0EBE3]/80 px-4 h-16 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack || closeSubScreen}
@@ -254,13 +254,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
             {/* Divisor */}
             <div className="relative my-5 flex items-center justify-center">
               <div className="w-full h-px bg-[#E8E2D9]" />
-              <span className="absolute px-3 bg-[#FAF7F2] text-xs font-bold text-gray-400 uppercase tracking-wider">
+              <span className="absolute px-3 bg-[#FAF9F6] text-xs font-bold text-[#6B7280] uppercase tracking-wider">
                 OU USE E-MAIL / CELULAR
               </span>
             </div>
 
             {/* Toggle Entrar / Criar Conta */}
-            <div className="p-1 rounded-full bg-gray-100 flex items-center mb-4">
+            <div className="p-1 rounded-full bg-[#F4F1EC] flex items-center mb-4">
               <button
                 type="button"
                 onClick={() => setAuthMode('login')}
@@ -377,7 +377,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
             </form>
 
             {/* Card Final Cadastro */}
-            <div className="mt-5 p-4 rounded-2xl bg-[#EEF0FB] flex flex-col items-center text-center">
+            <div className="mt-5 p-4 rounded-2xl bg-[#FFF1EE]/60 border border-[#EDEAE4] flex flex-col items-center text-center">
               <p className="text-xs text-gray-600 font-medium">
                 {authMode === 'login' ? 'Ainda não tem uma conta?' : 'Já possui cadastro na SAGAS?'}
               </p>

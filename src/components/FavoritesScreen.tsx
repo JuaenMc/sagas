@@ -67,10 +67,10 @@ export const FavoritesScreen: React.FC = () => {
             <button
               key={chip.id}
               onClick={() => setActiveCategoryFilter(chip.id)}
-              className={`px-3 py-1.5 text-xs font-medium border transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold border transition ${
                 activeCategoryFilter === chip.id
                   ? 'bg-sagas-ink text-white border-sagas-ink'
-                  : 'bg-sagas-white text-sagas-ink border-sagas-border'
+                  : 'bg-sagas-white text-sagas-ink border-sagas-border hover:border-sagas-terracotta/50'
               }`}
             >
               {chip.label}
@@ -90,7 +90,7 @@ export const FavoritesScreen: React.FC = () => {
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="py-16 flex flex-col items-center justify-center text-center space-y-3 border border-sagas-border bg-sagas-white">
+        <div className="py-16 px-6 rounded-2xl shadow-soft flex flex-col items-center justify-center text-center space-y-3 border border-sagas-border bg-sagas-white">
           <Heart size={28} className="text-sagas-terracotta" />
           <h3 className="font-bold text-xl text-sagas-ink">Nenhuma peça favorita</h3>
           <p className="text-sm text-sagas-stone max-w-xs">
@@ -98,13 +98,13 @@ export const FavoritesScreen: React.FC = () => {
           </p>
           <button
             onClick={() => setCurrentTab('categorias')}
-            className="mt-2 px-5 py-2.5 bg-sagas-terracotta text-white text-xs font-semibold"
+            className="mt-2 px-5 py-2.5 rounded-full bg-sagas-terracotta hover:bg-sagas-terracottaHover text-white text-xs font-semibold transition"
           >
             Explorar catálogo
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
